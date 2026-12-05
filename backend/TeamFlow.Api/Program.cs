@@ -108,6 +108,13 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// Bekleyen migration'ları uygula (docker compose up'ta boş DB'de tabloları oluşturur).
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
 // Configure the HTTP request pipeline.
 
 // 1) En başta: sonraki middleware/controller'larda atılan her exception'ı yakalar.

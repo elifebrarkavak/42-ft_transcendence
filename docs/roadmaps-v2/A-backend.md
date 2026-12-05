@@ -18,8 +18,8 @@
 - [x] `GET /api/health`
 - [x] `data/` → `Data/` klasör rename (namespace'lerle birlikte)
 - [x] Global exception handling middleware → ProblemDetails formatı (`{ status, code, errors }`)
-- [ ] Config'i environment variable'lardan oku (connection string, JWT secret, SMTP) → değişken isimlerini D'ye ver
-- [ ] Başlangıçta migration'ları otomatik uygula
+- [x] Config'i environment variable'lardan oku (connection string, JWT secret, SMTP) → değişken isimlerini D'ye ver
+- [x] Başlangıçta migration'ları otomatik uygula
 
 **Bitti tanımı:** Contract merge edildi, `/api/health` 200 dönüyor, hata formatı tek tip.
 
@@ -29,7 +29,7 @@
 - [ ] User alanları: `name`, `avatarUrl`, `siteRole`, `lastSeenAt`, `createdAt`, `updatedAt` (migration)
 - [ ] JWT → **httpOnly + Secure + SameSite** cookie
 - [ ] `POST /api/auth/logout`, `GET /api/auth/me`
-- [ ] Login'e rate limiting (`RateLimiter`)
+- [x] Login'e rate limiting (`RateLimiter`)
 - [ ] `GET /api/users/{id}`, `PUT /api/users/me`, `GET /api/users/search?q=`
 - [ ] `POST /api/users/me/avatar` (png/jpg/webp, max 2 MB, içerik kontrolü), `DELETE /api/users/me/avatar`
 - [ ] Friendship entity + unique `(requesterId, addresseeId)`

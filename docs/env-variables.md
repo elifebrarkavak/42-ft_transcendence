@@ -36,7 +36,16 @@ value stops the container with an `OptionsValidationException` instead of failin
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD}
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy   # backend applies migrations on startup; DB must be ready
+
+  postgres:
+    # ...
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 ```
 
 ## Local development (`dotnet run`, without Docker)
