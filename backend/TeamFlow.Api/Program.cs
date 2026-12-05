@@ -5,6 +5,7 @@ using TeamFlow.Api.Domain;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using TeamFlow.Api.Middleware;
+using TeamFlow.Api.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,10 +32,28 @@ builder.Services.AddProblemDetails();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// Config kaynakları (sonraki öncekini ezer): appsettings.json → appsettings.{Env}.json
+// → user-secrets (sadece Development) → environment variable'lar.
+// Env isimleri '__' ile bölüm ayırır: Jwt__Secret = Jwt:Secret. Liste: docs/env-variables.md
+builder.Services.AddOptions<JwtOptions>()
+    .BindConfiguration(JwtOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<SmtpOptions>()
+    .BindConfiguration(SmtpOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<SeedOptions>()
+    .BindConfiguration(SeedOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
-        "Database info not found.");
+        "Connection string missing: set ConnectionStrings__DefaultConnection (env) or user-secrets.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
