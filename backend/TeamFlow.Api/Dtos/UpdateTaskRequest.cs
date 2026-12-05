@@ -1,3 +1,4 @@
+namespace TeamFlow.Api.Dtos;
 
 public class UpdateTaskRequest
 {

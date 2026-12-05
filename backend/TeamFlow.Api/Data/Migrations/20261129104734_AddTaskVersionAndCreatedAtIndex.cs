@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace TeamFlow.Api.data.Migrations
+namespace TeamFlow.Api.Data.Migrations
 {
     /// <inheritdoc />
     public partial class AddTaskVersionAndCreatedAtIndex : Migration

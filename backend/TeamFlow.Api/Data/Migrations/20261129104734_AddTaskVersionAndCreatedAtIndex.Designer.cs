@@ -9,7 +9,7 @@ using TeamFlow.Api.Data;
 
 #nullable disable
 
-namespace TeamFlow.Api.data.Migrations
+namespace TeamFlow.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     [Migration("20261129104734_AddTaskVersionAndCreatedAtIndex")]
