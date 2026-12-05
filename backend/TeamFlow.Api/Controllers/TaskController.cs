@@ -25,6 +25,7 @@ public class TaskController : ControllerBase
         {
             return BadRequest(new
             {
+                status = 400,
                 code = "VALIDATION_ERROR",
                 errors = new
                 {
@@ -57,32 +58,76 @@ public class TaskController : ControllerBase
         id = task.Id,
         title = task.Title,
         status = task.Status,
-        createdAt = task.CreatedAt
+        createdAt = task.CreatedAt,
+        version = task.Version
     });
     }
 
 
+    private const int MaxPageSize = 100;
+
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
     {
-        var tasks = await _db.Tasks
-            .AsNoTracking()
+        var errors = new Dictionary<string, string[]>();
+        if (page < 1)
+            errors["page"] = new[] { "MIN_1" };
+        if (pageSize < 1 || pageSize > MaxPageSize)
+            errors["pageSize"] = new[] { "RANGE_1_100" };
+        if (errors.Count > 0)
+        {
+            return BadRequest(new
+            {
+                status = 400,
+                code = "VALIDATION_ERROR",
+                errors
+            });
+        }
+
+        var query = _db.Tasks.AsNoTracking();
+
+        var totalCount = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(item => item.CreatedAt)
+            .ThenBy(item => item.Id) // aynı CreatedAt'te sıra sabit kalsın
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(item => new
+            {
+                id = item.Id,
+                title = item.Title,
+                status = item.Status,
+                createdAt = item.CreatedAt,
+                version = item.Version
+            })
             .ToListAsync();
 
-        return Ok(tasks);
+        return Ok(new { items, page, pageSize, totalCount });
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
         var task = await _db.Tasks
-        .AsNoTracking()
-        .FirstOrDefaultAsync(item => item.Id == id);
+            .AsNoTracking()
+            .Where(item => item.Id == id)
+            .Select(item => new
+            {
+                id = item.Id,
+                title = item.Title,
+                status = item.Status,
+                createdAt = item.CreatedAt,
+                version = item.Version
+            })
+            .FirstOrDefaultAsync();
 
         if(task is null)
         {
             return NotFound(new
             {
+                status = 404,
                 code = "TASK_NOT_FOUND"
             });
         }
@@ -94,15 +139,18 @@ public class TaskController : ControllerBase
         [FromRoute] Guid id,
         [FromBody] UpdateTaskRequest request)
     {
+        var errors = new Dictionary<string, string[]>();
         if(string.IsNullOrWhiteSpace(request.Title))
+            errors["title"] = new[] { "REQUIRED" };
+        if(request.Version is null)
+            errors["version"] = new[] { "REQUIRED" };
+        if(errors.Count > 0)
         {
             return BadRequest(new
             {
+                status = 400,
                 code = "VALIDATION_ERROR",
-                errors = new
-                {
-                    title = new[] { "REQUIRED" }
-                }
+                errors
             });
         }
         var task = await _db.Tasks
@@ -112,30 +160,52 @@ public class TaskController : ControllerBase
         {
             return NotFound(new
             {
+                status = 404,
                 code = "TASK_NOT_FOUND"
             });
         }
-        task.Title = request.Title.Trim();
 
-        await _db.SaveChangesAsync();
-        return Ok(task);
+        _db.Entry(task).Property(item => item.Version).OriginalValue = request.Version!.Value;
+        task.Title = request.Title!.Trim();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new
+            {
+                status = 409,
+                code = "TASK_CONFLICT"
+            });
+        }
+
+        return Ok(new
+        {
+            id = task.Id,
+            title = task.Title,
+            status = task.Status,
+            createdAt = task.CreatedAt,
+            version = task.Version
+        });
     }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var task = await _db.Tasks
-            .FirstOrDefaultAsync( item => item.Id == id);
-        
-        if(task is null)
+        var deletedCount = await _db.Tasks
+            .Where(item => item.Id == id)
+            .ExecuteDeleteAsync();
+
+        if(deletedCount == 0)
         {
             return NotFound(new
             {
+                status = 404,
                 code = "TASK_NOT_FOUND"
             });
         }
-        _db.Tasks.Remove(task);
-        await _db.SaveChangesAsync();
         return NoContent();
     }
 }

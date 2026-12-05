@@ -24,4 +24,17 @@ public class AppDbContext
     {
     }
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<TaskItem>(task =>
+        {
+            task.Property(item => item.Version)
+                .IsRowVersion();
+
+            task.HasIndex(item => item.CreatedAt);
+        });
+    }
 }

@@ -7,4 +7,5 @@ public class TaskItem
     public string Title { get; set;} = string.Empty; 
     public string Status {get; set;} = "TODO";
     public DateTime CreatedAt {get; set;} = DateTime.UtcNow;
+    public uint Version { get; set; }
 }

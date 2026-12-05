@@ -2,6 +2,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
 
@@ -11,6 +13,11 @@ namespace TeamFlow.Api.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
+    private static readonly EmailAddressAttribute EmailValidator = new();
+
+    private static readonly string DummyPasswordHash =
+        new PasswordHasher<ApplicationUser>().HashPassword(new ApplicationUser(), "dummy-password");
+
     private readonly UserManager<ApplicationUser> _userManager;
 
     public AuthController(UserManager<ApplicationUser> userManager)
@@ -43,7 +50,7 @@ public class AuthController : ControllerBase
         }
         if (string.IsNullOrWhiteSpace(request.Email))
             errors["email"] = new[] { "REQUIRED" };
-        else if (!new EmailAddressAttribute().IsValid(request.Email.Trim()))
+        else if (!EmailValidator.IsValid(request.Email.Trim()))
             errors["email"] = new[] { "INVALID_EMAIL" };
 
         if(string.IsNullOrWhiteSpace(request.Password))
@@ -71,7 +78,20 @@ public class AuthController : ControllerBase
             Email = email
         };
 
-        var result = await _userManager.CreateAsync(user, password);
+        IdentityResult result;
+        try
+        {
+            result = await _userManager.CreateAsync(user, password);
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new
+            {
+                status = 409,
+                code = "VALIDATION_ERROR",
+                errors = new { email = new[] { "EMAIL_ALREADY_USED" } }
+            });
+        }
         if (!result.Succeeded)
         {
             var identityErrors = new Dictionary<string, List<string>>();
@@ -131,6 +151,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("login")]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequest request)
     {
@@ -156,23 +177,38 @@ public class AuthController : ControllerBase
 
         if(user is null)
         {
+            _userManager.PasswordHasher.VerifyHashedPassword(
+                new ApplicationUser(), DummyPasswordHash, password);
             return Unauthorized(new
             {
                 status = 401,
                 code = "INVALID_CREDENTIALS"
             });
         }
+
+        if(await _userManager.IsLockedOutAsync(user))
+        {
+            return StatusCode(StatusCodes.Status423Locked, new
+            {
+                status = 423,
+                code = "ACCOUNT_LOCKED"
+            });
+        }
+
         var passwordIsValid = await _userManager.CheckPasswordAsync(
             user,
             password);
         if(!passwordIsValid)
         {
+            await _userManager.AccessFailedAsync(user);
             return Unauthorized(new
             {
                 status = 401,
                 code = "INVALID_CREDENTIALS"
             });
         }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
 
         //ı will create JWT and cookie
         return Ok(new

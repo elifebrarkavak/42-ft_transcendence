@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using TeamFlow.Api.Data;
 
 namespace TeamFlow.Api.Controllers;
 
@@ -6,38 +7,49 @@ namespace TeamFlow.Api.Controllers;
 [Route("api/health")]
 public class HealthController : ControllerBase
 {
-    [HttpGet]                    // GET api/health
-    public IActionResult Get()
+    private readonly AppDbContext _db;
+    private readonly ILogger<HealthController> _logger;
+
+    // DbContext ve logger DI ile gelir (Program.cs'te AddDbContext zaten kayıtlı).
+    public HealthController(AppDbContext db, ILogger<HealthController> logger)
     {
-        return Ok(new
-        {
-            status = "ok",
-            application = "TeamFlow",
-            time = DateTime.UtcNow
-        });
+        _db = db;
+        _logger = logger;
     }
 
-    [HttpGet("ping")]            // GET api/health + /ping
-    public IActionResult Ping()
+    // GET api/health
+    // cancellationToken: istemci bağlantıyı kapatırsa DB denemesi de iptal edilir
+    // (ASP.NET bunu HttpContext.RequestAborted'a otomatik bağlar).
+    [HttpGet]
+    public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
-        return Ok(new { message = "pong" });
-    }
-
-    [HttpGet("greet")]
-    public IActionResult Greet([FromQuery] string? name)
-    {
-        if(string.IsNullOrWhiteSpace(name))
+        bool databaseIsUp;
+        try
         {
-            return BadRequest(new
+            // DB'ye bağlanmayı dener; bağlanamazsa false döner.
+            databaseIsUp = await _db.Database.CanConnectAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Health check: database connection failed.");
+            databaseIsUp = false;
+        }
+
+        if (!databaseIsUp)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
             {
-                code = "NAME_REQUIRED",
-                message = "Name must."
+                status = 503,
+                code = "SERVICE_UNAVAILABLE"
             });
         }
 
         return Ok(new
         {
-           message = $"Merhaba, {name}!" 
+            status = "ok",
+            application = "TeamFlow",
+            database = "ok",
+            time = DateTime.UtcNow
         });
     }
 }

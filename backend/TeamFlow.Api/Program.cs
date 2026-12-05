@@ -2,12 +2,32 @@ using Microsoft.EntityFrameworkCore;
 using TeamFlow.Api.Data;
 using Microsoft.AspNetCore.Identity;
 using TeamFlow.Api.Domain;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
+using TeamFlow.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // NotFound(), 415 vb. body'siz cevaplar için ASP.NET kendi ProblemDetails'ini
+        // üretmesin; onları UseStatusCodePages bizim formatımızla dolduracak.
+        options.SuppressMapClientErrors = true;
+
+        // Bozuk JSON, boş body, yanlış tip ("version": "abc", ?page=abc):
+        // ASP.NET'in İngilizce hata metinleri yerine sadece INVALID_REQUEST.
+        // Alan kuralları (REQUIRED vb.) controller'da VALIDATION_ERROR olarak kalır.
+        options.InvalidModelStateResponseFactory = _ =>
+            new BadRequestObjectResult(new ApiErrorResponse(
+                StatusCodes.Status400BadRequest, "INVALID_REQUEST"));
+    });
+
+// Yakalanmamış exception'lar → GlobalExceptionHandler (Middleware/).
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -29,18 +49,67 @@ builder.Services
         options.Password.RequireLowercase = true;
         options.Password.RequireUppercase = true;
         options.Password.RequireNonAlphanumeric = false;
+
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     })
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<AppDbContext>();
+
+// Login: IP başına dakikada 5 istek.
+// Not: nginx arkasına geçince RemoteIpAddress nginx olur; o zaman ForwardedHeaders gerekir.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        // Frontend ne kadar beklemesi gerektiğini Retry-After'dan (saniye) okur.
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter =
+                ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        }
+
+        await ApiErrors.WriteAsync(
+            context.HttpContext,
+            StatusCodes.Status429TooManyRequests,
+            "RATE_LIMITED",
+            cancellationToken: cancellationToken);
+    };
+    options.AddPolicy("login", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+
+// 1) En başta: sonraki middleware/controller'larda atılan her exception'ı yakalar.
+app.UseExceptionHandler();
+
+// 2) Body'si olmayan 4xx/5xx cevapları (bilinmeyen route 404, 405, 415, 401, 403...)
+//    { status, code } ile doldurur. Body yazılmış cevaplara (TASK_NOT_FOUND gibi) dokunmaz.
+app.UseStatusCodePages(context =>
+    ApiErrors.WriteAsync(
+        context.HttpContext,
+        context.HttpContext.Response.StatusCode,
+        cancellationToken: context.HttpContext.RequestAborted));
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
+
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

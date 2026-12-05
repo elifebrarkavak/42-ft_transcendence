@@ -6,6 +6,13 @@
 # dotenv files
 .env
 
+# Documentation
+/docs/
+
+# Claude
+/CLAUDE.md
+/.claude/
+
 # User-specific files
 *.rsuser
 *.suo
