@@ -6,8 +6,6 @@
 # dotenv files
 .env
 
-# Documentation
-/docs/
 
 # Claude
 /CLAUDE.md
@@ -487,9 +485,40 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
-.DS_Store
+
+# ===== TeamFlow =====
+
+# Env / secrets (.env.example tracked)
 .env
-/teamflow_project_plan.md
-/teamflow_project_plan_v2.md
-/backend_roadmap.md
-*.pdf
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+/nginx/certs/
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+
+# Node / frontend
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# Docker local data / overrides
+docker-compose.override.yml
+/data/
+/pgdata/
+
+# Postman (local)
+/postman/
+/.postman/
