@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import HomePage from '@/pages/HomePage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 import NotFoundPage from '@/pages/NotFoundPage'
+import AppLayout from '@/layouts/AppLayout'
 import RequireAuth from '@/features/auth/RequireAuth'
 import { paths } from './paths'
 
@@ -20,11 +21,16 @@ export const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
-      { path: paths.home, element: <HomePage /> },
-      { path: paths.organizations, element: <PlaceholderPage title="Organizations" /> },
-      { path: '/organizations/:orgId', element: <PlaceholderPage title="Organization" /> },
-      { path: '/projects/:projectId', element: <PlaceholderPage title="Project" /> },
-      { path: paths.tasks, element: <PlaceholderPage title="Tasks" /> },
+      {
+        element: <AppLayout />,
+        children: [
+          { path: paths.home, element: <HomePage /> },
+          { path: paths.organizations, element: <PlaceholderPage title="Organizations" /> },
+          { path: '/organizations/:orgId', element: <PlaceholderPage title="Organization" /> },
+          { path: '/projects/:projectId', element: <PlaceholderPage title="Project" /> },
+          { path: paths.tasks, element: <PlaceholderPage title="Tasks" /> },
+        ],
+      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },
