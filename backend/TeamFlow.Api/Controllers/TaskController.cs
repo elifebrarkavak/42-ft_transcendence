@@ -177,7 +177,7 @@ public class TaskController : ControllerBase
             return Conflict(new
             {
                 status = 409,
-                code = "TASK_CONFLICT"
+                code = "CONCURRENCY_CONFLICT"
             });
         }
 

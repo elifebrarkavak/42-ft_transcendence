@@ -103,7 +103,8 @@ catch (DbUpdateException)
 
 Identity önce "bu e-posta var mı?" diye bakar, sonra kaydeder. Aynı e-postayla
 iki istek aynı anda gelirse ikisi de kontrolü geçebilir; ikinci kayıt veritabanındaki
-unique index'e takılır ve `DbUpdateException` atar. Bu durumda 500 yerine 409 dönüyor.
+unique index'e takılır ve `DbUpdateException` atar. Bu durumda 500 yerine, normal
+duplicate ile aynı cevap döner: 400 `VALIDATION_ERROR`, `errors.email: ["EMAIL_ALREADY_USED"]`.
 
 ## 5. Ortak hata yönetimi
 
@@ -164,7 +165,7 @@ UseExceptionHandler → UseStatusCodePages → UseHttpsRedirection
 | `UNAUTHENTICATED` / `FORBIDDEN` | 401 / 403 | Varsayılan (auth eklenince) |
 | `TASK_NOT_FOUND` / `NOT_FOUND` | 404 | Görev yok / route yok |
 | `METHOD_NOT_ALLOWED` | 405 | Yanlış HTTP metodu |
-| `TASK_CONFLICT` / `CONCURRENCY_CONFLICT` | 409 | Concurrency |
+| `CONCURRENCY_CONFLICT` | 409 | Concurrency (görev PATCH + global handler) |
 | `ACCOUNT_LOCKED` | 423 | Login lockout |
 | `RATE_LIMITED` | 429 | Rate limit |
 | `INTERNAL_ERROR` | 500 | Beklenmeyen hata |
@@ -218,7 +219,7 @@ await _db.SaveChangesAsync();   // UPDATE ... WHERE "Id" = @id AND xmin = @versi
 
 - İstemci son okuduğu `version`'ı gönderir (zorunlu; yoksa 400 `REQUIRED`).
 - `OriginalValue`'ya istemcinin sürümünü koyuyoruz; EF Core `WHERE xmin = ...` üretir.
-- Arada başkası güncellediyse 0 satır etkilenir → `DbUpdateConcurrencyException` → 409 `TASK_CONFLICT`.
+- Arada başkası güncellediyse 0 satır etkilenir → `DbUpdateConcurrencyException` → 409 `CONCURRENCY_CONFLICT`.
 - Frontend 409'da görevi yeniden çekip kullanıcıya göstermeli.
 
 Bütün görev cevaplarında artık `version` alanı var.
@@ -315,12 +316,10 @@ Sonraki adımda login, `IOptions<JwtOptions>` ile token üretip cookie'ye yazaca
 
 ## 12. Kodda göze çarpan tutarsızlıklar (ileride düzelt)
 
-- Register'daki 409 cevabı `code = "VALIDATION_ERROR"` kullanıyor; 409 için `EMAIL_ALREADY_USED`
-  veya `CONFLICT` daha tutarlı olur. Diğer duplicate durumu 400 dönüyor; ikisi aynı olmalı.
+(Register 409 kodu ve iki farklı concurrency kodu 5 Aralık'ta düzeltildi.)
+
 - Controller'lar hataları anonim nesneyle (`new { status, code }`) yazıyor; `ApiErrorResponse` record'u
   kullanılırsa şekil tek yerden garanti edilir.
-- Concurrency kodları iki farklı: controller `TASK_CONFLICT`, global handler `CONCURRENCY_CONFLICT`.
-  Frontend iki kodu da çevirmeli ya da birleştirilmeli.
 - Login'de kilit kontrolü parola kontrolünden önce: kilitli hesaba yanlış parolayla da 423 dönüyor.
   Bu, e-postanın kayıtlı olduğunu ele verir (küçük enumeration riski).
 - `TaskItem.Status` string (`"TODO"`); plan enum istiyor (`TODO | IN_PROGRESS | DONE`).
@@ -331,7 +330,7 @@ Sonraki adımda login, `IOptions<JwtOptions>` ile token üretip cookie'ye yazaca
 
 Var:
 
-- Register (alan bazlı validasyon, Identity hata eşlemesi, race → 409).
+- Register (alan bazlı validasyon, Identity hata eşlemesi, race → aynı 400).
 - Login (parola doğrulama, lockout, rate limit, timing koruması).
 - Ortak hata formatı, global exception handler, status code pages.
 - Health (DB kontrolü, 503).

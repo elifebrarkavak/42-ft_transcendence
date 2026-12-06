@@ -85,9 +85,11 @@ public class AuthController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new
+            // Aynı e-postayla eşzamanlı iki kayıt: unique index'e takıldı.
+            // Normal duplicate ile aynı cevap, frontend tek şekil görsün.
+            return BadRequest(new
             {
-                status = 409,
+                status = 400,
                 code = "VALIDATION_ERROR",
                 errors = new { email = new[] { "EMAIL_ALREADY_USED" } }
             });
