@@ -26,7 +26,7 @@
 
 - [x] Identity ile `POST /api/auth/register`, `POST /api/auth/login`
 - [x] User alanları: `name`, `avatarUrl`, `siteRole`, `lastSeenAt`, `createdAt`, `updatedAt` (migration)
-- [ ] JWT → **httpOnly + Secure + SameSite** cookie
+- [x] JWT → **httpOnly + Secure + SameSite** cookie
 - [ ] `POST /api/auth/logout`, `GET /api/auth/me`
 - [x] Login'e rate limiting (`RateLimiter`)
 - [ ] `GET /api/users/{id}`, `PUT /api/users/me`, `GET /api/users/search?q=`

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace TeamFlow.Api.Controllers;
 
 [ApiController]
+[Authorize] // login zorunlu; yoksa 401 UNAUTHENTICATED
 [Route("api/tasks")]
 public class TaskController : ControllerBase
 {

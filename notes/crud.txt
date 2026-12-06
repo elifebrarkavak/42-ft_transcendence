@@ -69,6 +69,9 @@ Dikkat: rate limit (IP başına 5/dk) ile lockout (5 hata) birbirine karışır.
 
 3. Tasks
 
+Login zorunlu: önce 2. bölümdeki gibi login ol; teamflow_token cookie'si (httpOnly, Secure, SameSite=Strict)
+sonraki isteklerde otomatik gider. Login'siz her task isteği → 401 UNAUTHENTICATED.
+
 ┌─────┬────────────────────────────────────────────────────────────────────┬───────────────────────────────────────────┐
 │  #  │                               İstek                                │                 Beklenen                  │
 ├─────┼────────────────────────────────────────────────────────────────────┼───────────────────────────────────────────┤

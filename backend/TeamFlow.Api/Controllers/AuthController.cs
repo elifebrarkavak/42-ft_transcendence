@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
+using TeamFlow.Api.Services;
 
 namespace TeamFlow.Api.Controllers;
 
@@ -19,10 +20,14 @@ public class AuthController : ControllerBase
         new PasswordHasher<ApplicationUser>().HashPassword(new ApplicationUser(), "dummy-password");
 
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly JwtTokenService _tokenService;
 
-    public AuthController(UserManager<ApplicationUser> userManager)
+    public AuthController(
+        UserManager<ApplicationUser> userManager,
+        JwtTokenService tokenService)
     {
-         _userManager = userManager;
+        _userManager = userManager;
+        _tokenService = tokenService;
     }
 
     [HttpPost("register")]
@@ -212,12 +217,18 @@ public class AuthController : ControllerBase
 
         await _userManager.ResetAccessFailedCountAsync(user);
 
-        //ı will create JWT and cookie
+        // Token JSON'da dönmez; sadece httpOnly cookie olarak gider.
+        Response.Cookies.Append(
+            JwtTokenService.CookieName,
+            _tokenService.CreateToken(user),
+            _tokenService.CreateCookieOptions());
+
         return Ok(new
         {
             id = user.Id,
             name = user.Name,
-            email = user.Email
+            email = user.Email,
+            siteRole = user.SiteRole.ToString()
         });
     }
 }
