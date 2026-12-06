@@ -36,5 +36,13 @@ public class AppDbContext
 
             task.HasIndex(item => item.CreatedAt);
         });
+
+        builder.Entity<ApplicationUser>(user =>
+        {
+            // Enum DB'de int değil "USER" / "SITE_ADMIN" metni olarak saklanır.
+            user.Property(item => item.SiteRole)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+        });
     }
 }
