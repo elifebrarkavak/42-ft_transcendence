@@ -6,6 +6,11 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using TeamFlow.Api.Middleware;
 using TeamFlow.Api.Options;
+using TeamFlow.Api.Services;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -106,6 +111,43 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
+// JWT auth: token Authorization header'dan değil, httpOnly cookie'den okunur.
+builder.Services.AddScoped<JwtTokenService>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
+
+// Secret'ı DI'daki JwtOptions'tan al (env / user-secrets; ValidateOnStart ile doğrulanmış).
+builder.Services
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwt) =>
+    {
+        // Claim adlarını olduğu gibi bırak ("sub", "role"); .NET'in uzun URI adlarına çevirme.
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwt.Value.Secret)),
+            ValidateLifetime = true,
+            ValidateIssuer = false,   // tek uygulama: token'ı üreten de doğrulayan da biz
+            ValidateAudience = false,
+            NameClaimType = "name",
+            RoleClaimType = "role"    // [Authorize(Roles = "SITE_ADMIN")] bu claim'e bakar
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                context.Token = context.Request.Cookies[JwtTokenService.CookieName];
+                return Task.CompletedTask;
+            }
+        };
+    });
+
 var app = builder.Build();
 
 // Bekleyen migration'ları uygula (docker compose up'ta boş DB'de tabloları oluşturur).
@@ -136,6 +178,9 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseRateLimiter();
+
+// Cookie'deki JWT'yi okuyup kullanıcıyı (HttpContext.User) belirler.
+app.UseAuthentication();
 
 app.UseAuthorization();
 
