@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
+import Footer from '@/components/temporary/Footer'
 import Navbar from '@/components/temporary/Navbar'
 import Sidebar from '@/components/temporary/Sidebar'
 
@@ -22,6 +23,7 @@ function AppLayout() {
           <Outlet />
         </div>
       </div>
+      <Footer />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import HomePage from '@/pages/HomePage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import AppLayout from '@/layouts/AppLayout'
+import PublicLayout from '@/layouts/PublicLayout'
 import RequireAuth from '@/features/auth/RequireAuth'
 import { paths } from './paths'
 
@@ -10,6 +11,7 @@ import { paths } from './paths'
 export const router = createBrowserRouter([
   // Public routes: reachable without a session.
   {
+    element: <PublicLayout />,
     children: [
       { path: paths.login, element: <PlaceholderPage title="Login" /> },
       { path: paths.register, element: <PlaceholderPage title="Register" /> },
