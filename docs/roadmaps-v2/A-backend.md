@@ -25,7 +25,7 @@
 ## Faz 1 – Auth + User (Hafta 2–3)
 
 - [x] Identity ile `POST /api/auth/register`, `POST /api/auth/login`
-- [ ] User alanları: `name`, `avatarUrl`, `siteRole`, `lastSeenAt`, `createdAt`, `updatedAt` (migration)
+- [x] User alanları: `name`, `avatarUrl`, `siteRole`, `lastSeenAt`, `createdAt`, `updatedAt` (migration)
 - [ ] JWT → **httpOnly + Secure + SameSite** cookie
 - [ ] `POST /api/auth/logout`, `GET /api/auth/me`
 - [x] Login'e rate limiting (`RateLimiter`)
