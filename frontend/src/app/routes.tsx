@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import HomePage from '@/pages/HomePage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
+import NotFoundPage from '@/pages/NotFoundPage'
 import RequireAuth from '@/features/auth/RequireAuth'
 import { paths } from './paths'
 
@@ -26,4 +27,5 @@ export const router = createBrowserRouter([
       { path: paths.tasks, element: <PlaceholderPage title="Tasks" /> },
     ],
   },
+  { path: '*', element: <NotFoundPage /> },
 ])
