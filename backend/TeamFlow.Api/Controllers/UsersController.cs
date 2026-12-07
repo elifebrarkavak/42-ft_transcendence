@@ -14,6 +14,8 @@ namespace TeamFlow.Api.Controllers;
 [Route("api/users")]
 public class UsersController : ControllerBase
 {
+    private const int SearchLimit = 20;
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
 
@@ -55,6 +57,32 @@ public class UsersController : ControllerBase
         await _userManager.UpdateAsync(user);
 
         return Ok(MeResponse.From(user));
+    }
+
+    // Üye ekleme / task atama için kullanıcı arama: ad veya email içinde geçen.
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] string? q)
+    {
+        var text = q?.Trim() ?? string.Empty;
+        if (text.Length < 2)
+            return ValidationError("q", "MIN_LENGTH_2");
+
+        // %, _ ve \ LIKE'ta özel karakter; düz metin olarak aransın.
+        var escaped = text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+        var pattern = $"%{escaped}%";
+        var myId = CurrentUserId();
+
+        var items = await _db.Users
+            .AsNoTracking()
+            .Where(u => u.Id != myId)
+            .Where(u => EF.Functions.ILike(u.Name, pattern)
+                     || EF.Functions.ILike(u.Email!, pattern))
+            .OrderBy(u => u.Name)
+            .Take(SearchLimit)
+            .Select(u => new UserSearchItem(u.Id, u.Name, u.AvatarUrl))
+            .ToListAsync();
+
+        return Ok(new { items });
     }
 
     private Guid? CurrentUserId() =>
