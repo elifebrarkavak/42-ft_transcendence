@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
 using TeamFlow.Api.Services;
@@ -223,12 +224,48 @@ public class AuthController : ControllerBase
             _tokenService.CreateToken(user),
             _tokenService.CreateCookieOptions());
 
-        return Ok(new
-        {
-            id = user.Id,
-            name = user.Name,
-            email = user.Email,
-            siteRole = user.SiteRole.ToString()
-        });
+        return Ok(ToUserResponse(user));
     }
+
+    // Sayfa yenilenince frontend "kim giriş yaptı?" diye sorar.
+    // Giriş yoksa 401 değil 204: 4xx Chrome console'a hata olarak düşer.
+    [HttpGet("me")]
+    public async Task<IActionResult> Me()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+            return NoContent();
+
+        // Token'daki ad/rol eskimiş olabilir; güncel bilgiyi DB'den oku.
+        var userId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        var user = userId is null ? null : await _userManager.FindByIdAsync(userId);
+
+        if (user is null)
+        {
+            // Token geçerli ama kullanıcı silinmiş: cookie'yi de temizle.
+            Response.Cookies.Delete(JwtTokenService.CookieName, _tokenService.CreateCookieOptions());
+            return NoContent();
+        }
+
+        return Ok(ToUserResponse(user));
+    }
+
+    // Cookie'yi siler. Giriş yapmamış olsa da 204 (idempotent, console'da hata yok).
+    // Not: JWT stateless; kopyalanmış bir token süresi dolana kadar geçerli kalır.
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        // Tarayıcı cookie'yi ancak aynı Path/Secure/SameSite ile silinirse siler.
+        Response.Cookies.Delete(JwtTokenService.CookieName, _tokenService.CreateCookieOptions());
+        return NoContent();
+    }
+
+    // Login ve me aynı şekli döner. Parola/hash asla burada yok.
+    private static object ToUserResponse(ApplicationUser user) => new
+    {
+        id = user.Id,
+        name = user.Name,
+        email = user.Email,
+        avatarUrl = user.AvatarUrl,
+        siteRole = user.SiteRole.ToString()
+    };
 }
