@@ -224,7 +224,7 @@ public class AuthController : ControllerBase
             _tokenService.CreateToken(user),
             _tokenService.CreateCookieOptions());
 
-        return Ok(ToUserResponse(user));
+        return Ok(MeResponse.From(user));
     }
 
     // Sayfa yenilenince frontend "kim giriş yaptı?" diye sorar.
@@ -246,7 +246,7 @@ public class AuthController : ControllerBase
             return NoContent();
         }
 
-        return Ok(ToUserResponse(user));
+        return Ok(MeResponse.From(user));
     }
 
     // Cookie'yi siler. Giriş yapmamış olsa da 204 (idempotent, console'da hata yok).
@@ -258,14 +258,4 @@ public class AuthController : ControllerBase
         Response.Cookies.Delete(JwtTokenService.CookieName, _tokenService.CreateCookieOptions());
         return NoContent();
     }
-
-    // Login ve me aynı şekli döner. Parola/hash asla burada yok.
-    private static object ToUserResponse(ApplicationUser user) => new
-    {
-        id = user.Id,
-        name = user.Name,
-        email = user.Email,
-        avatarUrl = user.AvatarUrl,
-        siteRole = user.SiteRole.ToString()
-    };
 }
