@@ -24,6 +24,7 @@ public class AppDbContext
     {
     }
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
+    public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -43,6 +44,18 @@ public class AppDbContext
             user.Property(item => item.SiteRole)
                 .HasConversion<string>()
                 .HasMaxLength(20);
+        });
+
+        builder.Entity<UserAvatar>(avatar =>
+        {
+            avatar.HasKey(item => item.UserId);
+            avatar.Property(item => item.ContentType).HasMaxLength(20);
+
+            // Kullanıcı silinince avatarı da silinir (GDPR).
+            avatar.HasOne<ApplicationUser>()
+                .WithOne()
+                .HasForeignKey<UserAvatar>(item => item.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
