@@ -29,8 +29,8 @@
 - [x] JWT → **httpOnly + Secure + SameSite** cookie
 - [x] `POST /api/auth/logout`, `GET /api/auth/me`
 - [x] Login'e rate limiting (`RateLimiter`)
-- [ ] `GET /api/users/{id}`, `PUT /api/users/me`, `GET /api/users/search?q=`
-- [ ] `POST /api/users/me/avatar` (png/jpg/webp, max 2 MB, içerik kontrolü), `DELETE /api/users/me/avatar`
+- [x] `GET /api/users/{id}`, `PUT /api/users/me`, `GET /api/users/search?q=`
+- [x] `POST /api/users/me/avatar` (png/jpg/webp, max 2 MB, içerik kontrolü), `DELETE /api/users/me/avatar`
 - [ ] Friendship entity + unique `(requesterId, addresseeId)`
 - [ ] `GET /api/friends` (online dahil), `GET /api/friends/requests`, `POST /api/friends/requests`, `POST /api/friends/requests/{id}/accept`, `DELETE /api/friends/{userId}`
 - [ ] `LastSeen` middleware: `lastSeenAt` en fazla dakikada bir; son 2 dk = online
