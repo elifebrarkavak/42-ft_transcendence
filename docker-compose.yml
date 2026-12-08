@@ -85,7 +85,9 @@ services:
   # NGINX - REVERSE PROXY
   # --------------------------------
   nginx:
-    image: nginx:bookworm
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
     container_name: teamflow-nginx
     restart: unless-stopped
     ports:
@@ -93,7 +95,6 @@ services:
       - "443:443"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - frontend_dist:/usr/share/nginx/html:ro
     depends_on:
       - frontend
       - api
@@ -117,12 +118,6 @@ volumes:
       type: none
       o: bind
       device: ${HOME}/data/minio
-  frontend_dist:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${HOME}/data/frontend
 
 
 # --------------------------------

@@ -9,14 +9,11 @@ $(DATA_DIR)/postgre:
 $(DATA_DIR)/minio:
 	mkdir -p $(DATA_DIR)/minio
 
-$(DATA_DIR)/frontend:
-	mkdir -p $(DATA_DIR)/frontend
 
-
-build: $(DATA_DIR)/postgre $(DATA_DIR)/minio $(DATA_DIR)/frontend
+build: $(DATA_DIR)/postgre $(DATA_DIR)/minio
 	docker compose -f $(COMPOSE_FILE) build
 
-up: $(DATA_DIR)/postgre $(DATA_DIR)/minio $(DATA_DIR)/frontend
+up: $(DATA_DIR)/postgre $(DATA_DIR)/minio
 	docker compose -f $(COMPOSE_FILE) up -d
 
 down:
