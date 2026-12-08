@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.git/
+**/appsettings.*.local.json
+*.user
+*.suo
+Dockerfile
+.dockerignore
