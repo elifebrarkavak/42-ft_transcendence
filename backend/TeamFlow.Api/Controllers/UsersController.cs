@@ -15,6 +15,7 @@ namespace TeamFlow.Api.Controllers;
 public class UsersController : ControllerBase
 {
     private const int SearchLimit = 20;
+    private const int MaxAvatarBytes = 2 * 1024 * 1024; // 2 MB
 
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
@@ -37,7 +38,7 @@ public class UsersController : ControllerBase
         return Ok(PublicUserResponse.From(user));
     }
 
-    // Kendi profilini güncelle. Şimdilik sadece ad (email ve avatar ayrı iş).
+    // Kendi profilini güncelle. Şimdilik sadece ad (email değişmez; avatar aşağıda).
     [HttpPut("me")]
     public async Task<IActionResult> UpdateMe([FromBody] UpdateProfileRequest request)
     {
@@ -83,6 +84,100 @@ public class UsersController : ControllerBase
             .ToListAsync();
 
         return Ok(new { items });
+    }
+
+    // Avatar yükle (multipart/form-data, alan adı "file"). png / jpg / webp, en fazla 2 MB.
+    // 3 MB üstü istekleri Kestrel en baştan keser → 413 PAYLOAD_TOO_LARGE.
+    [HttpPost("me/avatar")]
+    [RequestSizeLimit(3 * 1024 * 1024)]
+    public async Task<IActionResult> UploadAvatar()
+    {
+        // Form elle okunur: limit aşılırsa ReadFormAsync 413 fırlatır → GlobalExceptionHandler
+        // PAYLOAD_TOO_LARGE döner (parametre binding'i bunu INVALID_REQUEST'e çeviriyordu).
+        if (!Request.HasFormContentType)
+            return ValidationError("file", "REQUIRED");
+
+        var form = await Request.ReadFormAsync();
+        var file = form.Files.GetFile("file");
+
+        if (file is null || file.Length == 0)
+            return ValidationError("file", "REQUIRED");
+        if (file.Length > MaxAvatarBytes)
+            return ValidationError("file", "FILE_TOO_LARGE");
+
+        using var stream = new MemoryStream();
+        await file.CopyToAsync(stream);
+        var data = stream.ToArray();
+
+        // Tip dosyanın ilk byte'larından belirlenir; uzantıya ve istemcinin
+        // gönderdiği Content-Type'a güvenilmez ("resim.png" adlı bir script olabilir).
+        var contentType = DetectImageType(data);
+        if (contentType is null)
+            return ValidationError("file", "UNSUPPORTED_FILE_TYPE");
+
+        var user = await CurrentUserAsync();
+        if (user is null)
+            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+
+        var now = DateTime.UtcNow;
+        var avatar = await _db.UserAvatars.FindAsync(user.Id);
+        if (avatar is null)
+        {
+            avatar = new UserAvatar { UserId = user.Id };
+            _db.UserAvatars.Add(avatar);
+        }
+        avatar.ContentType = contentType;
+        avatar.Data = data;
+        avatar.UpdatedAt = now;
+
+        // ?v= her yüklemede değişir: tarayıcı eski resmi cache'ten göstermesin.
+        user.AvatarUrl = $"/api/users/{user.Id}/avatar?v={now.Ticks}";
+        user.UpdatedAt = now;
+        await _db.SaveChangesAsync();
+
+        return Ok(MeResponse.From(user));
+    }
+
+    // Avatarı sil → frontend default avatarı gösterir. Avatar yoksa da 204.
+    [HttpDelete("me/avatar")]
+    public async Task<IActionResult> DeleteAvatar()
+    {
+        var user = await CurrentUserAsync();
+        if (user is null)
+            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+
+        var avatar = await _db.UserAvatars.FindAsync(user.Id);
+        if (avatar is not null)
+            _db.UserAvatars.Remove(avatar);
+
+        if (avatar is not null || user.AvatarUrl is not null)
+        {
+            user.AvatarUrl = null;
+            user.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+        }
+
+        return NoContent();
+    }
+
+    // Magic bytes: png / jpeg / webp dosyalarının başındaki sabit imzalar.
+    private static string? DetectImageType(byte[] data)
+    {
+        ReadOnlySpan<byte> png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        ReadOnlySpan<byte> jpeg = [0xFF, 0xD8, 0xFF];
+        var span = data.AsSpan();
+
+        if (span.StartsWith(png))
+            return "image/png";
+        if (span.StartsWith(jpeg))
+            return "image/jpeg";
+        // WEBP: "RIFF" + 4 byte boyut + "WEBP"
+        if (span.Length >= 12
+            && span[..4].SequenceEqual("RIFF"u8)
+            && span[8..12].SequenceEqual("WEBP"u8))
+            return "image/webp";
+
+        return null;
     }
 
     private Guid? CurrentUserId() =>
