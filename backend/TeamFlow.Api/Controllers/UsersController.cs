@@ -160,6 +160,19 @@ public class UsersController : ControllerBase
         return NoContent();
     }
 
+    // avatarUrl'in gösterdiği adres: resmin kendisi.
+    [HttpGet("{id:guid}/avatar")]
+    public async Task<IActionResult> GetAvatar(Guid id)
+    {
+        var avatar = await _db.UserAvatars.AsNoTracking().FirstOrDefaultAsync(a => a.UserId == id);
+        if (avatar is null)
+            return NotFound(new { status = 404, code = "AVATAR_NOT_FOUND" });
+
+        // Tarayıcı içeriğe bakıp tipi kendisi tahmin etmesin; sadece kayıtlı tip geçerli.
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(avatar.Data, avatar.ContentType);
+    }
+
     // Magic bytes: png / jpeg / webp dosyalarının başındaki sabit imzalar.
     private static string? DetectImageType(byte[] data)
     {
