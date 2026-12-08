@@ -106,8 +106,23 @@ services:
 # --------------------------------
 volumes:
   postgres_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOME}/data/postgre
   minio_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOME}/data/minio
   frontend_dist:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOME}/data/frontend
 
 
 # --------------------------------

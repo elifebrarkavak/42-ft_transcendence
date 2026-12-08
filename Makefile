@@ -6,14 +6,17 @@ all: build up
 $(DATA_DIR)/postgre:
 	mkdir -p $(DATA_DIR)/postgre
 
+$(DATA_DIR)/minio:
+	mkdir -p $(DATA_DIR)/minio
+
 $(DATA_DIR)/frontend:
 	mkdir -p $(DATA_DIR)/frontend
 
 
-build: $(DATA_DIR)/postgre $(DATA_DIR)/frontend
+build: $(DATA_DIR)/postgre $(DATA_DIR)/minio $(DATA_DIR)/frontend
 	docker compose -f $(COMPOSE_FILE) build
 
-up:
+up: $(DATA_DIR)/postgre $(DATA_DIR)/minio $(DATA_DIR)/frontend
 	docker compose -f $(COMPOSE_FILE) up -d
 
 down:
