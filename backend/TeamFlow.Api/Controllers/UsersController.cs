@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
+using TeamFlow.Api.Services;
 
 namespace TeamFlow.Api.Controllers;
 
@@ -109,9 +110,8 @@ public class UsersController : ControllerBase
         await file.CopyToAsync(stream);
         var data = stream.ToArray();
 
-        // Tip dosyanın ilk byte'larından belirlenir; uzantıya ve istemcinin
-        // gönderdiği Content-Type'a güvenilmez ("resim.png" adlı bir script olabilir).
-        var contentType = DetectImageType(data);
+        // Tip dosyanın ilk byte'larından belirlenir (Services/ImageTypeDetector).
+        var contentType = ImageTypeDetector.Detect(data);
         if (contentType is null)
             return ValidationError("file", "UNSUPPORTED_FILE_TYPE");
 
@@ -171,26 +171,6 @@ public class UsersController : ControllerBase
         // Tarayıcı içeriğe bakıp tipi kendisi tahmin etmesin; sadece kayıtlı tip geçerli.
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(avatar.Data, avatar.ContentType);
-    }
-
-    // Magic bytes: png / jpeg / webp dosyalarının başındaki sabit imzalar.
-    private static string? DetectImageType(byte[] data)
-    {
-        ReadOnlySpan<byte> png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-        ReadOnlySpan<byte> jpeg = [0xFF, 0xD8, 0xFF];
-        var span = data.AsSpan();
-
-        if (span.StartsWith(png))
-            return "image/png";
-        if (span.StartsWith(jpeg))
-            return "image/jpeg";
-        // WEBP: "RIFF" + 4 byte boyut + "WEBP"
-        if (span.Length >= 12
-            && span[..4].SequenceEqual("RIFF"u8)
-            && span[8..12].SequenceEqual("WEBP"u8))
-            return "image/webp";
-
-        return null;
     }
 
     private Guid? CurrentUserId() =>
