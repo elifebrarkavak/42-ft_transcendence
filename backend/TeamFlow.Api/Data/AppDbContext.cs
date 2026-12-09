@@ -25,6 +25,7 @@ public class AppDbContext
     }
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -55,6 +56,36 @@ public class AppDbContext
             avatar.HasOne<ApplicationUser>()
                 .WithOne()
                 .HasForeignKey<UserAvatar>(item => item.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Friendship>(friendship =>
+        {
+            friendship.Property(item => item.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            // Aynı yönde ikinci istek DB seviyesinde engellenir.
+            // Ters yön (B→A varken A→B) servis tarafında kontrol edilir.
+            friendship.HasIndex(item => new { item.RequesterId, item.AddresseeId })
+                .IsUnique();
+
+            // "Bana gelen istekler" sorgusu için. Unique index sadece RequesterId ile başlayan aramaları hızlandırır.
+            friendship.HasIndex(item => item.AddresseeId);
+
+            // Kullanıcı kendine istek gönderemez.
+            friendship.ToTable(table => table.HasCheckConstraint(
+                "CK_Friendships_NotSelf", "\"RequesterId\" <> \"AddresseeId\""));
+
+            // Kullanıcı silinince, iki taraftan hangisi olursa olsun arkadaşlık satırı da silinir.
+            friendship.HasOne(item => item.Requester)
+                .WithMany()
+                .HasForeignKey(item => item.RequesterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            friendship.HasOne(item => item.Addressee)
+                .WithMany()
+                .HasForeignKey(item => item.AddresseeId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
