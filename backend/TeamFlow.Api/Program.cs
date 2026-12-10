@@ -81,7 +81,17 @@ builder.Services
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<AppDbContext>();
 
-// Login: IP başına dakikada 5 istek.
+builder.Services.AddOptions<RateLimitOptions>()
+    .BindConfiguration(RateLimitOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Limiter kaydı uygulama kurulmadan yapıldığı için değerler config'den burada okunur.
+var loginRateLimit = builder.Configuration
+    .GetSection(RateLimitOptions.SectionName)
+    .Get<RateLimitOptions>() ?? new RateLimitOptions();
+
+// Login: IP başına dakikada 5 istek (RateLimit__* ile değiştirilebilir).
 // Not: nginx arkasına geçince RemoteIpAddress nginx olur; o zaman ForwardedHeaders gerekir.
 builder.Services.AddRateLimiter(options =>
 {
@@ -106,8 +116,8 @@ builder.Services.AddRateLimiter(options =>
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(1)
+                PermitLimit = loginRateLimit.LoginPermitLimit,
+                Window = TimeSpan.FromSeconds(loginRateLimit.LoginWindowSeconds)
             }));
 });
 
