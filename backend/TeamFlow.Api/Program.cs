@@ -192,6 +192,11 @@ app.UseRateLimiter();
 // Cookie'deki JWT'yi okuyup kullanıcıyı (HttpContext.User) belirler.
 app.UseAuthentication();
 
+// Online durumu: giriş yapmış kullanıcının LastSeenAt'ini günceller (en fazla dakikada bir).
+// Kullanıcı ancak UseAuthentication'dan sonra belli olur. Authorization'dan önce:
+// 403 alan istek de aktivite sayılır.
+app.UseMiddleware<LastSeenMiddleware>();
+
 app.UseAuthorization();
 
 app.MapControllers();
