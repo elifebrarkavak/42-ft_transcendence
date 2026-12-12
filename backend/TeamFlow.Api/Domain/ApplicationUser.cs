@@ -6,6 +6,15 @@ public class ApplicationUser : IdentityUser<Guid>
     public string Name { get; set; } = string.Empty;
     public string? AvatarUrl { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // USER veya SITE_ADMIN. DB'de metin olarak tutulur (AppDbContext).
+    public SiteRole SiteRole { get; set; } = SiteRole.USER;
+
+    // Online status: son 2 dk içindeyse online. Hiç görülmediyse null.
+    public DateTime? LastSeenAt { get; set; }
+
+    // Profil değiştiğinde elle güncellenir (lockout/lastSeen güncellemeleri saymaz).
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
 /*

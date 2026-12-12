@@ -1,11 +1,13 @@
 
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
+using TeamFlow.Api.Options;
+using TeamFlow.Api.Services;
 
 namespace TeamFlow.Api.Controllers;
 
@@ -13,60 +15,26 @@ namespace TeamFlow.Api.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    private static readonly EmailAddressAttribute EmailValidator = new();
-
     private static readonly string DummyPasswordHash =
         new PasswordHasher<ApplicationUser>().HashPassword(new ApplicationUser(), "dummy-password");
 
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly JwtTokenService _tokenService;
 
-    public AuthController(UserManager<ApplicationUser> userManager)
+    public AuthController(
+        UserManager<ApplicationUser> userManager,
+        JwtTokenService tokenService)
     {
-         _userManager = userManager;
+        _userManager = userManager;
+        _tokenService = tokenService;
     }
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(
         [FromBody] RegisterRequest request)
     {
-        // if(string.IsNullOrWhiteSpace(request.Name) ||
-        //     string.IsNullOrWhiteSpace(request.Email) ||
-        //     string.IsNullOrWhiteSpace(request.Password))
-        // {
-        //     return BadRequest(new
-        //     {
-        //         code = "VALIDATION_ERROR",
-        //         message = "Name, email and password is must."
-        //     });
-        //}
-        var errors = new Dictionary<string, string[]>();
-        if(string.IsNullOrWhiteSpace(request.Name))
-        {
-            errors["name"] = new[] { "REQUIRED" };
-        }
-        else if (request.Name.Trim().Length > 100)
-        {
-            errors["name"] = new[] { "MAX_LENGTH_100" };
-        }
-        if (string.IsNullOrWhiteSpace(request.Email))
-            errors["email"] = new[] { "REQUIRED" };
-        else if (!EmailValidator.IsValid(request.Email.Trim()))
-            errors["email"] = new[] { "INVALID_EMAIL" };
-
-        if(string.IsNullOrWhiteSpace(request.Password))
-        {
-            errors["password"] = new[] { "REQUIRED" };
-        }
-
-        if(errors.Count > 0)
-        {
-            return BadRequest(new
-            {
-                status = 400,
-                code = "VALIDATION_ERROR",
-                errors
-            });
-        }
+        // Alan kuralları (REQUIRED, INVALID_EMAIL, parola kuralları...) RegisterRequestValidator'da;
+        // buraya gelen istek onlardan geçmiştir.
         var name = request.Name?.Trim() ?? string.Empty;
         var email = request.Email?.Trim() ?? string.Empty;
         var password = request.Password ?? string.Empty;
@@ -85,9 +53,11 @@ public class AuthController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new
+            // Aynı e-postayla eşzamanlı iki kayıt: unique index'e takıldı.
+            // Normal duplicate ile aynı cevap, frontend tek şekil görsün.
+            return BadRequest(new
             {
-                status = 409,
+                status = 400,
                 code = "VALIDATION_ERROR",
                 errors = new { email = new[] { "EMAIL_ALREADY_USED" } }
             });
@@ -151,25 +121,11 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
-    [EnableRateLimiting("login")]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequest request)
     {
-         var errors = new Dictionary<string, string[]>();
-
-        if (string.IsNullOrWhiteSpace(request.Email))
-            errors["email"] = new[] { "REQUIRED" };
-        if(string.IsNullOrWhiteSpace(request.Password))
-            errors["password"] = new[] { "REQUIRED"};
-        if(errors.Count > 0)
-        {
-            return BadRequest(new
-            {
-                status = 400,
-                code = "VALIDATION_ERROR",
-                errors
-            });
-        }
+        // Boş alan kontrolü LoginRequestValidator'da.
         var email = request.Email?.Trim() ?? string.Empty;
         var password = request.Password ?? string.Empty;
 
@@ -210,12 +166,44 @@ public class AuthController : ControllerBase
 
         await _userManager.ResetAccessFailedCountAsync(user);
 
-        //ı will create JWT and cookie
-        return Ok(new
+        // Token JSON'da dönmez; sadece httpOnly cookie olarak gider.
+        Response.Cookies.Append(
+            JwtTokenService.CookieName,
+            _tokenService.CreateToken(user),
+            _tokenService.CreateCookieOptions());
+
+        return Ok(MeResponse.From(user));
+    }
+
+    // Sayfa yenilenince frontend "kim giriş yaptı?" diye sorar.
+    // Giriş yoksa 401 değil 204: 4xx Chrome console'a hata olarak düşer.
+    [HttpGet("me")]
+    public async Task<IActionResult> Me()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+            return NoContent();
+
+        // Token'daki ad/rol eskimiş olabilir; güncel bilgiyi DB'den oku.
+        var userId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        var user = userId is null ? null : await _userManager.FindByIdAsync(userId);
+
+        if (user is null)
         {
-            id = user.Id,
-            name = user.Name,
-            email = user.Email
-        });
+            // Token geçerli ama kullanıcı silinmiş: cookie'yi de temizle.
+            Response.Cookies.Delete(JwtTokenService.CookieName, _tokenService.CreateCookieOptions());
+            return NoContent();
+        }
+
+        return Ok(MeResponse.From(user));
+    }
+
+    // Cookie'yi siler. Giriş yapmamış olsa da 204 (idempotent, console'da hata yok).
+    // Not: JWT stateless; kopyalanmış bir token süresi dolana kadar geçerli kalır.
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        // Tarayıcı cookie'yi ancak aynı Path/Secure/SameSite ile silinirse siler.
+        Response.Cookies.Delete(JwtTokenService.CookieName, _tokenService.CreateCookieOptions());
+        return NoContent();
     }
 }
