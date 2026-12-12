@@ -7,10 +7,16 @@ const en = {
   'errors.conflict': 'This record was changed by someone else. Refresh to see the latest version.',
   'errors.field.REQUIRED': 'This field is required.',
   'errors.field.INVALID_EMAIL': 'Enter a valid email address.',
+  'errors.api.INVALID_CREDENTIALS': 'Email or password is incorrect.',
+  'errors.api.ACCOUNT_LOCKED': 'Your account is temporarily locked. Try again later.',
+  'errors.api.RATE_LIMITED': 'Too many attempts. Please wait a moment and try again.',
+  'errors.api.NETWORK_ERROR': 'Cannot reach the server. Check your connection and try again.',
+  'errors.api.UNKNOWN_ERROR': 'Something went wrong. Please try again.',
   'login.title': 'Log in',
   'login.email': 'Email',
   'login.password': 'Password',
   'login.submit': 'Log in',
+  'login.submitting': 'Logging in…',
   'login.noAccount': 'No account yet?',
   'login.registerLink': 'Create one',
 } as const
@@ -25,4 +31,10 @@ export function t(key: TextKey): string {
 export function translateFieldError(code: string): string {
   const key = `errors.field.${code}`
   return key in en ? en[key as TextKey] : code
+}
+
+/** Text for a failed API request code; unknown codes fall back to a generic message. */
+export function translateApiError(code: string): string {
+  const key = `errors.api.${code}`
+  return key in en ? en[key as TextKey] : en['errors.api.UNKNOWN_ERROR']
 }

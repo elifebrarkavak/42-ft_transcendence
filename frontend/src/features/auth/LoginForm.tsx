@@ -1,13 +1,23 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { paths } from '@/app/paths'
-import { t } from '@/app/temporaryText'
+import { isApiError } from '@/api/errors'
+import { t, translateApiError } from '@/app/temporaryText'
+import { login } from './authApi'
 import FormField from './FormField'
+import { useAuth } from './useAuth'
 import { validateLogin, type FieldCodes, type LoginValues } from './validation'
 
 function LoginForm() {
   const [values, setValues] = useState<LoginValues>({ email: '', password: '' })
   const [errors, setErrors] = useState<FieldCodes<keyof LoginValues>>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const { setUser } = useAuth()
+  const controllerRef = useRef<AbortController | null>(null)
+
+  // Cancel an in-flight login if the form unmounts.
+  useEffect(() => () => controllerRef.current?.abort(), [])
 
   function handleChange(field: keyof LoginValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -15,16 +25,42 @@ function LoginForm() {
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting) return // ignore double submits
+
     const found = validateLogin(values)
     setErrors(found)
+    setFormError(null)
     if (Object.keys(found).length > 0) return
-    // The API call is added in the next step.
+
+    const controller = new AbortController()
+    controllerRef.current = controller
+    setSubmitting(true)
+    try {
+      const user = await login(
+        { email: values.email.trim(), password: values.password },
+        controller.signal,
+      )
+      // Signing in flips the auth status; RedirectIfAuthenticated then sends the user onwards.
+      setUser(user)
+    } catch (error) {
+      if (controller.signal.aborted) return
+      setFormError(isApiError(error) ? error.code : 'UNKNOWN_ERROR')
+      setSubmitting(false)
+    }
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={handleSubmit} aria-busy={submitting} className="flex flex-col gap-4">
+      {formError && (
+        <p
+          role="alert"
+          className="rounded-md border border-red-600 bg-red-50 p-3 text-sm text-red-800"
+        >
+          {translateApiError(formError)}
+        </p>
+      )}
       <FormField
         id="login-email"
         name="email"
@@ -47,9 +83,10 @@ function LoginForm() {
       />
       <button
         type="submit"
-        className="rounded-md bg-slate-900 px-4 py-2 text-white focus:outline-2 focus:outline-offset-2 focus:outline-slate-900"
+        disabled={submitting}
+        className="rounded-md bg-slate-900 px-4 py-2 text-white disabled:opacity-60 focus:outline-2 focus:outline-offset-2 focus:outline-slate-900"
       >
-        {t('login.submit')}
+        {submitting ? t('login.submitting') : t('login.submit')}
       </button>
       <p className="text-sm">
         {t('login.noAccount')}{' '}
