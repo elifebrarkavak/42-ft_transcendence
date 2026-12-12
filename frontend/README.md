@@ -21,12 +21,11 @@ npm run dev      # http://localhost:5173, /api is proxied to http://localhost:51
 
 TypeScript is pinned to 6.0.x because `typescript-eslint` does not support TypeScript 7 yet.
 
-## Dev-only switches
+## Dev-only switch
 
-Set these as environment variables or in `.env.development.local` (git-ignored). Both are ignored in production builds.
+Set this as an environment variable or in `.env.development.local` (git-ignored). It is ignored in production builds.
 
-- `VITE_USE_MOCK=true` serves a mock API with MSW instead of the real backend. Handlers live in `src/mocks/` and grow per feature phase. Only the health endpoint is mocked so far.
-- `VITE_TEMP_AUTH=true` treats the user as signed in. This is a temporary stand-in for the Auth Context and is not a security control.
+- `VITE_USE_MOCK=true` serves a mock API with MSW instead of the real backend. Handlers live in `src/mocks/` and grow per feature phase. Mocked so far: health and auth. Sample login: `alice@example.test` / `Password1`; `locked@example.test` gives 423, `ratelimit@example.test` gives 429, `error@example.test` gives 500.
 
 The mock worker is provided by the MSW Vite plugin and is never emitted in production builds.
 

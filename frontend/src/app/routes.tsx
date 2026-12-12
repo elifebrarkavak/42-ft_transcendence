@@ -19,7 +19,7 @@ export const router = createBrowserRouter([
       { path: paths.terms, element: <PlaceholderPage title="Terms of Service" /> },
     ],
   },
-  // Protected routes: require a session (guard is temporary, see useAuthStatus).
+  // Protected routes: require a signed-in user (see RequireAuth).
   {
     element: <RequireAuth />,
     children: [
