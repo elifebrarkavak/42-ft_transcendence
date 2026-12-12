@@ -4,6 +4,7 @@ import PlaceholderPage from '@/pages/PlaceholderPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import AppLayout from '@/layouts/AppLayout'
 import PublicLayout from '@/layouts/PublicLayout'
+import RedirectIfAuthenticated from '@/features/auth/RedirectIfAuthenticated'
 import RequireAuth from '@/features/auth/RequireAuth'
 import { paths } from './paths'
 
@@ -13,8 +14,14 @@ export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
     children: [
-      { path: paths.login, element: <PlaceholderPage title="Login" /> },
-      { path: paths.register, element: <PlaceholderPage title="Register" /> },
+      // Guest-only pages: signed-in users are redirected away.
+      {
+        element: <RedirectIfAuthenticated />,
+        children: [
+          { path: paths.login, element: <PlaceholderPage title="Login" /> },
+          { path: paths.register, element: <PlaceholderPage title="Register" /> },
+        ],
+      },
       { path: paths.privacy, element: <PlaceholderPage title="Privacy Policy" /> },
       { path: paths.terms, element: <PlaceholderPage title="Terms of Service" /> },
     ],
