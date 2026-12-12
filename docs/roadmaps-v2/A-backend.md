@@ -1,7 +1,7 @@
 # Roadmap A – Backend + Tech Lead (v2)
 
 **Kişi:** Samet
-**Alan:** `backend/TeamFlow.Api/` (API + DB), `docs/api-contract.md`
+**Alan:** `backend/TeamFlow.Api/` (API + DB)
 **Takım rolü:** Tech Lead / Architect (mimari kararlar, API sözleşmesi, kritik code review)
 **Modüller:** Framework (B ile), Standard User Management (C ile), Advanced Permissions (B, C ile), Organization System (B ile), ORM, Advanced Search (B ile), GDPR (D ile)
 **Tahmini yük:** ~25%
@@ -14,28 +14,27 @@
 
 - [x] ASP.NET Core Web API projesi, EF Core + Npgsql, PostgreSQL bağlantısı
 - [x] Swagger / OpenAPI
-- [ ] `docs/api-contract.md`: tüm endpoint'ler, DTO'lar, enum'lar, hata kodları, sayfalama formatı → **ekibe teslim, kilitle**
 - [x] `GET /api/health`
 - [x] `data/` → `Data/` klasör rename (namespace'lerle birlikte)
 - [x] Global exception handling middleware → ProblemDetails formatı (`{ status, code, errors }`)
-- [ ] Config'i environment variable'lardan oku (connection string, JWT secret, SMTP) → değişken isimlerini D'ye ver
-- [ ] Başlangıçta migration'ları otomatik uygula
+- [x] Config'i environment variable'lardan oku (connection string, JWT secret, SMTP) → değişken isimlerini D'ye ver
+- [x] Başlangıçta migration'ları otomatik uygula
 
-**Bitti tanımı:** Contract merge edildi, `/api/health` 200 dönüyor, hata formatı tek tip.
+**Bitti tanımı:** `/api/health` 200 dönüyor, hata formatı tek tip.
 
 ## Faz 1 – Auth + User (Hafta 2–3)
 
 - [x] Identity ile `POST /api/auth/register`, `POST /api/auth/login`
-- [ ] User alanları: `name`, `avatarUrl`, `siteRole`, `lastSeenAt`, `createdAt`, `updatedAt` (migration)
-- [ ] JWT → **httpOnly + Secure + SameSite** cookie
-- [ ] `POST /api/auth/logout`, `GET /api/auth/me`
-- [ ] Login'e rate limiting (`RateLimiter`)
-- [ ] `GET /api/users/{id}`, `PUT /api/users/me`, `GET /api/users/search?q=`
-- [ ] `POST /api/users/me/avatar` (png/jpg/webp, max 2 MB, içerik kontrolü), `DELETE /api/users/me/avatar`
-- [ ] Friendship entity + unique `(requesterId, addresseeId)`
-- [ ] `GET /api/friends` (online dahil), `GET /api/friends/requests`, `POST /api/friends/requests`, `POST /api/friends/requests/{id}/accept`, `DELETE /api/friends/{userId}`
-- [ ] `LastSeen` middleware: `lastSeenAt` en fazla dakikada bir; son 2 dk = online
-- [ ] FluentValidation kurulumu + auth / profil validator'ları
+- [x] User alanları: `name`, `avatarUrl`, `siteRole`, `lastSeenAt`, `createdAt`, `updatedAt` (migration)
+- [x] JWT → **httpOnly + Secure + SameSite** cookie
+- [x] `POST /api/auth/logout`, `GET /api/auth/me`
+- [x] Login'e rate limiting (`RateLimiter`)
+- [x] `GET /api/users/{id}`, `PUT /api/users/me`, `GET /api/users/search?q=`
+- [x] `POST /api/users/me/avatar` (png/jpg/webp, max 2 MB, içerik kontrolü), `DELETE /api/users/me/avatar`
+- [x] Friendship entity + unique `(requesterId, addresseeId)`
+- [x] `GET /api/friends` (online dahil), `GET /api/friends/requests`, `POST /api/friends/requests`, `POST /api/friends/requests/{id}/accept`, `DELETE /api/friends/{userId}`
+- [x] `LastSeen` middleware: `lastSeenAt` en fazla dakikada bir; son 2 dk = online
+- [x] FluentValidation kurulumu + auth / profil validator'ları
 
 **Bitti tanımı:** Cookie ile login, profil + avatar, arkadaş + online durumu çalışıyor. Parola hiçbir cevapta yok.
 
@@ -86,7 +85,7 @@
 
 ## Faz 7 – Hata kodları (Hafta 8)
 
-- [ ] Tüm hata kodları `api-contract.md`'de tam (C çeviriler için kullanır)
+- [ ] Tüm hata kodları listesi C'ye (çeviriler için)
 - [ ] Her endpoint için validator tamam (frontend limitleriyle aynı)
 
 ## Faz 8 – Bonus havuzu (Hafta 9) – sadece ana 14 puan bittiyse
@@ -107,7 +106,6 @@
 
 | Ne | Kimden / Kime | Ne zaman |
 |----|---------------|----------|
-| API contract | → B, C, D | Hafta 1 sonu |
 | Env değişken isimleri | → D | Hafta 1 |
 | Auth cookie + `/me` | → B | Hafta 2 |
 | Hata kodu listesi | → C | Her faz sonu |

@@ -67,7 +67,17 @@ Base URL: {{baseUrl}} = http://localhost:5120. Her body'li istekte Content-Type:
 
 Dikkat: rate limit (IP başına 5/dk) ile lockout (5 hata) birbirine karışır. Testler arasında 1 dk bekle.
 
+2b. Me / Logout
+
+- GET /api/auth/me login'siz          → 204, body yok (401 değil: Chrome console'da hata olmasın)
+- Login sonrası GET /api/auth/me      → 200 {id,name,email,avatarUrl,siteRole}
+- POST /api/auth/logout               → 204, Set-Cookie: teamflow_token=; expires=1970 (cookie silinir)
+- Logout sonrası GET /api/auth/me     → 204; GET /api/tasks → 401 UNAUTHENTICATED
+
 3. Tasks
+
+Login zorunlu: önce 2. bölümdeki gibi login ol; teamflow_token cookie'si (httpOnly, Secure, SameSite=Strict)
+sonraki isteklerde otomatik gider. Login'siz her task isteği → 401 UNAUTHENTICATED.
 
 ┌─────┬────────────────────────────────────────────────────────────────────┬───────────────────────────────────────────┐
 │  #  │                               İstek                                │                 Beklenen                  │
@@ -92,7 +102,7 @@ Dikkat: rate limit (IP başına 5/dk) ile lockout (5 hata) birbirine karışır.
 ├─────┼────────────────────────────────────────────────────────────────────┼───────────────────────────────────────────┤
 │ T10 │ PATCH /api/tasks/{{taskId}} {"title":"Yeni","version":{{version}}} │ 200, version değişmiş                     │
 ├─────┼────────────────────────────────────────────────────────────────────┼───────────────────────────────────────────┤
-│ T11 │ T10'u eski version ile tekrar gönder                               │ 409 TASK_CONFLICT                         │
+│ T11 │ T10'u eski version ile tekrar gönder                               │ 409 CONCURRENCY_CONFLICT                  │
 ├─────┼────────────────────────────────────────────────────────────────────┼───────────────────────────────────────────┤
 │ T12 │ PATCH {"title":"x"} (version yok)                                  │ 400 version: REQUIRED                     │
 ├─────┼────────────────────────────────────────────────────────────────────┼───────────────────────────────────────────┤
