@@ -11,12 +11,15 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using FluentValidation;
+using TeamFlow.Api.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers()
+// ValidationFilter: her action'dan önce body'yi FluentValidation ile doğrular (Validators/).
+builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>())
     .ConfigureApiBehaviorOptions(options =>
     {
         // NotFound(), 415 vb. body'siz cevaplar için ASP.NET kendi ProblemDetails'ini
@@ -25,11 +28,14 @@ builder.Services.AddControllers()
 
         // Bozuk JSON, boş body, yanlış tip ("version": "abc", ?page=abc):
         // ASP.NET'in İngilizce hata metinleri yerine sadece INVALID_REQUEST.
-        // Alan kuralları (REQUIRED vb.) controller'da VALIDATION_ERROR olarak kalır.
+        // Alan kuralları (REQUIRED vb.) sonra ValidationFilter'da VALIDATION_ERROR olur.
         options.InvalidModelStateResponseFactory = _ =>
             new BadRequestObjectResult(new ApiErrorResponse(
                 StatusCodes.Status400BadRequest, "INVALID_REQUEST"));
     });
+
+// Validators/ içindeki tüm AbstractValidator<T> sınıflarını IValidator<T> olarak kaydeder.
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
 // Yakalanmamış exception'lar → GlobalExceptionHandler (Middleware/).
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -68,7 +74,7 @@ builder.Services
     {
         options.User.RequireUniqueEmail = true;
 
-        options.Password.RequiredLength = 8;
+        options.Password.RequiredLength = PasswordRules.MinLength; // validator ile aynı sayı
         options.Password.RequireDigit = true;
         options.Password.RequireLowercase = true;
         options.Password.RequireUppercase = true;
