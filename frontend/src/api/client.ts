@@ -1,0 +1,72 @@
+// Central fetch wrapper. All API calls go through here.
+// - Relative /api base (same origin via Nginx / Vite dev proxy); no hardcoded backend URL.
+// - Auth is the httpOnly cookie set by the backend: credentials are always included and
+//   no token is ever read or stored by the frontend.
+// NOTE: CSRF protection for cookie auth is not decided with the backend yet; add the header here when it is.
+
+export const API_BASE = '/api'
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+export type RequestOptions = {
+  /** Sent as JSON. */
+  body?: unknown
+  /** Query string values; undefined/null/empty values are skipped. */
+  query?: Record<string, string | number | boolean | null | undefined>
+  signal?: AbortSignal
+}
+
+function buildUrl(path: string, query?: RequestOptions['query']): string {
+  const url = `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
+  if (!query) return url
+
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') {
+      params.set(key, String(value))
+    }
+  }
+  const qs = params.toString()
+  return qs ? `${url}?${qs}` : url
+}
+
+async function parseBody(response: Response): Promise<unknown> {
+  // 204 and other empty responses (e.g. GET /api/auth/me when signed out) have no body.
+  const text = await response.text()
+  if (text === '') return undefined
+  return JSON.parse(text) as unknown
+}
+
+export async function request<T>(
+  method: Method,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  const init: RequestInit = {
+    method,
+    headers,
+    credentials: 'include',
+    ...(options.signal && { signal: options.signal }),
+  }
+
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(options.body)
+  }
+
+  const response = await fetch(buildUrl(path, options.query), init)
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`)
+  }
+  return (await parseBody(response)) as T
+}
+
+export const api = {
+  get: <T>(path: string, options?: Omit<RequestOptions, 'body'>) =>
+    request<T>('GET', path, options),
+  post: <T>(path: string, options?: RequestOptions) => request<T>('POST', path, options),
+  put: <T>(path: string, options?: RequestOptions) => request<T>('PUT', path, options),
+  patch: <T>(path: string, options?: RequestOptions) => request<T>('PATCH', path, options),
+  delete: <T>(path: string, options?: RequestOptions) => request<T>('DELETE', path, options),
+}
