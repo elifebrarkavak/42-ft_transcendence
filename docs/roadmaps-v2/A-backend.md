@@ -34,7 +34,7 @@
 - [x] Friendship entity + unique `(requesterId, addresseeId)`
 - [x] `GET /api/friends` (online dahil), `GET /api/friends/requests`, `POST /api/friends/requests`, `POST /api/friends/requests/{id}/accept`, `DELETE /api/friends/{userId}`
 - [x] `LastSeen` middleware: `lastSeenAt` en fazla dakikada bir; son 2 dk = online
-- [ ] FluentValidation kurulumu + auth / profil validator'ları
+- [x] FluentValidation kurulumu + auth / profil validator'ları
 
 **Bitti tanımı:** Cookie ile login, profil + avatar, arkadaş + online durumu çalışıyor. Parola hiçbir cevapta yok.
 
