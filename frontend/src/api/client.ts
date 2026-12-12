@@ -4,6 +4,8 @@
 //   no token is ever read or stored by the frontend.
 // NOTE: CSRF protection for cookie auth is not decided with the backend yet; add the header here when it is.
 
+import { toApiError, toNetworkError } from './errors'
+
 export const API_BASE = '/api'
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -55,9 +57,17 @@ export async function request<T>(
     init.body = JSON.stringify(options.body)
   }
 
-  const response = await fetch(buildUrl(path, options.query), init)
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path, options.query), init)
+  } catch (error) {
+    // Let callers cancel requests (unmount, newer search) without it looking like a failure.
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw toNetworkError()
+  }
+
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`)
+    throw await toApiError(response)
   }
   return (await parseBody(response)) as T
 }
