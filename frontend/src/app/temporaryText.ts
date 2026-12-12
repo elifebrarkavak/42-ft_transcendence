@@ -4,6 +4,7 @@ const en = {
   'notFound.title': 'Page not found',
   'notFound.description': 'The page you are looking for does not exist or has moved.',
   'notFound.backHome': 'Back to home',
+  'errors.conflict': 'This record was changed by someone else. Refresh to see the latest version.',
 } as const
 
 export type TextKey = keyof typeof en

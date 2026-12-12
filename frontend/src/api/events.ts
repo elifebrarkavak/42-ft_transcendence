@@ -21,3 +21,13 @@ function createChannel() {
 
 /** Emitted when a request fails with 401 (unless the request opted out). */
 export const unauthorizedEvents = createChannel()
+
+/**
+ * Emitted on 409 Conflict caused by a concurrent update (stale version).
+ * Subscribers should show the translated message for `conflictMessageKey` and refetch the record;
+ * the user's unsaved edits must never be overwritten silently.
+ */
+export const conflictEvents = createChannel()
+
+/** Text key for the conflict notice (resolved by the i18n setup). */
+export const conflictMessageKey = 'errors.conflict'

@@ -5,7 +5,7 @@
 // NOTE: CSRF protection for cookie auth is not decided with the backend yet; add the header here when it is.
 
 import { toApiError, toNetworkError } from './errors'
-import { unauthorizedEvents } from './events'
+import { conflictEvents, unauthorizedEvents } from './events'
 
 export const API_BASE = '/api'
 
@@ -76,6 +76,11 @@ export async function request<T>(
     const error = await toApiError(response)
     if (response.status === 401 && !options.skipUnauthorizedHandler) {
       unauthorizedEvents.emit(error)
+    }
+    // The backend also answers 409 with VALIDATION_ERROR for field conflicts (e.g. email already used);
+    // those are shown on the form, not as a stale-record notice.
+    if (response.status === 409 && error.code !== 'VALIDATION_ERROR') {
+      conflictEvents.emit(error)
     }
     throw error
   }
