@@ -43,12 +43,8 @@ public class UsersController : ControllerBase
     [HttpPut("me")]
     public async Task<IActionResult> UpdateMe([FromBody] UpdateProfileRequest request)
     {
+        // REQUIRED / MAX_LENGTH_100 kontrolü UpdateProfileRequestValidator'da.
         var name = request.Name?.Trim() ?? string.Empty;
-
-        if (name.Length == 0)
-            return ValidationError("name", "REQUIRED");
-        if (name.Length > 100)
-            return ValidationError("name", "MAX_LENGTH_100");
 
         var user = await CurrentUserAsync();
         if (user is null)
