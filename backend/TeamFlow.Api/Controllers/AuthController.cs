@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
+using TeamFlow.Api.Options;
 using TeamFlow.Api.Services;
 
 namespace TeamFlow.Api.Controllers;
@@ -120,7 +121,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
-    [EnableRateLimiting("login")]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequest request)
     {
