@@ -5,6 +5,7 @@
 // NOTE: CSRF protection for cookie auth is not decided with the backend yet; add the header here when it is.
 
 import { toApiError, toNetworkError } from './errors'
+import { unauthorizedEvents } from './events'
 
 export const API_BASE = '/api'
 
@@ -16,6 +17,11 @@ export type RequestOptions = {
   /** Query string values; undefined/null/empty values are skipped. */
   query?: Record<string, string | number | boolean | null | undefined>
   signal?: AbortSignal
+  /**
+   * Skip the global 401 event. Use for requests where 401 is an expected answer
+   * (e.g. login with wrong credentials) so it cannot trigger a redirect loop.
+   */
+  skipUnauthorizedHandler?: boolean
 }
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -67,7 +73,11 @@ export async function request<T>(
   }
 
   if (!response.ok) {
-    throw await toApiError(response)
+    const error = await toApiError(response)
+    if (response.status === 401 && !options.skipUnauthorizedHandler) {
+      unauthorizedEvents.emit(error)
+    }
+    throw error
   }
   return (await parseBody(response)) as T
 }
