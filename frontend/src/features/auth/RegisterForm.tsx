@@ -3,19 +3,24 @@ import { Link } from 'react-router'
 import { paths } from '@/app/paths'
 import { t } from '@/app/temporaryText'
 import FormField from './FormField'
-
-type RegisterValues = { name: string; email: string; password: string }
+import { validateRegister, type FieldCodes, type RegisterValues } from './validation'
 
 function RegisterForm() {
   const [values, setValues] = useState<RegisterValues>({ name: '', email: '', password: '' })
+  const [errors, setErrors] = useState<FieldCodes<keyof RegisterValues>>({})
 
   function handleChange(field: keyof RegisterValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
+    // Clear a field's error as soon as the user edits it.
+    setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    // Validation and the API call are added in the next steps.
+    const found = validateRegister(values)
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
+    // The API call is added in the next step.
   }
 
   return (
@@ -27,6 +32,7 @@ function RegisterForm() {
         autoComplete="name"
         label={t('register.name')}
         value={values.name}
+        error={errors.name}
         onChange={(event) => handleChange('name', event.target.value)}
       />
       <FormField
@@ -36,6 +42,7 @@ function RegisterForm() {
         autoComplete="email"
         label={t('register.email')}
         value={values.email}
+        error={errors.email}
         onChange={(event) => handleChange('email', event.target.value)}
       />
       <FormField
@@ -46,6 +53,7 @@ function RegisterForm() {
         label={t('register.password')}
         hint={t('register.passwordHint')}
         value={values.password}
+        error={errors.password}
         onChange={(event) => handleChange('password', event.target.value)}
       />
       <button
