@@ -15,8 +15,10 @@ function LoginForm() {
   const [submitting, setSubmitting] = useState(false)
   const { setUser } = useAuth()
   // Set by the registration form after a successful sign-up.
-  const justRegistered =
-    (useLocation().state as { registered?: boolean } | null)?.registered === true
+  const locationState = useLocation().state as { registered?: boolean; expired?: boolean } | null
+  const justRegistered = locationState?.registered === true
+  // Set by RequireAuth when a 401 ended the session while the app was open.
+  const sessionExpired = locationState?.expired === true
   const controllerRef = useRef<AbortController | null>(null)
 
   // Cancel an in-flight login if the form unmounts.
@@ -64,6 +66,14 @@ function LoginForm() {
           className="rounded-md border border-green-700 bg-green-50 p-3 text-sm text-green-900"
         >
           {t('login.registered')}
+        </p>
+      )}
+      {sessionExpired && !formError && (
+        <p
+          role="status"
+          className="rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          {t('login.sessionExpired')}
         </p>
       )}
       {formError && (

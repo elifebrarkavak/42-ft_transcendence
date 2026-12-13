@@ -34,6 +34,7 @@ const en = {
   'login.email': 'Email',
   'login.password': 'Password',
   'login.submit': 'Log in',
+  'login.sessionExpired': 'Your session has expired. Please log in again.',
   'login.registered': 'Account created. You can log in now.',
   'login.submitting': 'Logging in…',
   'login.noAccount': 'No account yet?',
