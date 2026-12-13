@@ -7,7 +7,7 @@ import { useAuth } from './useAuth'
  * the backend still enforces access on every API call.
  */
 function RequireAuth() {
-  const { status } = useAuth()
+  const { status, signedOutByUser } = useAuth()
   const location = useLocation()
 
   // Wait for the session check so a reload on a protected page does not bounce to /login.
@@ -20,7 +20,10 @@ function RequireAuth() {
   }
 
   if (status === 'unauthenticated') {
-    return <Navigate to={paths.login} replace state={{ from: location }} />
+    // After an explicit log out there is no page to return to; an expired session remembers it.
+    return (
+      <Navigate to={paths.login} replace {...(!signedOutByUser && { state: { from: location } })} />
+    )
   }
 
   return <Outlet />

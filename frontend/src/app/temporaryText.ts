@@ -28,6 +28,8 @@ const en = {
   'register.submitting': 'Creating account…',
   'register.haveAccount': 'Already have an account?',
   'register.loginLink': 'Log in',
+  'logout.button': 'Log out',
+  'logout.pending': 'Logging out…',
   'login.title': 'Log in',
   'login.email': 'Email',
   'login.password': 'Password',
