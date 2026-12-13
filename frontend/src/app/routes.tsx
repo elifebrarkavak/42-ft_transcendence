@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import HomePage from '@/pages/HomePage'
 import LoginPage from '@/pages/LoginPage'
+import RegisterPage from '@/pages/RegisterPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import AppLayout from '@/layouts/AppLayout'
@@ -20,7 +21,7 @@ export const router = createBrowserRouter([
         element: <RedirectIfAuthenticated />,
         children: [
           { path: paths.login, element: <LoginPage /> },
-          { path: paths.register, element: <PlaceholderPage title="Register" /> },
+          { path: paths.register, element: <RegisterPage /> },
         ],
       },
       { path: paths.privacy, element: <PlaceholderPage title="Privacy Policy" /> },
