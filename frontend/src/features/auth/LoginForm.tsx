@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { paths } from '@/app/paths'
 import { isApiError } from '@/api/errors'
 import { t, translateApiError } from '@/app/temporaryText'
@@ -14,6 +14,9 @@ function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const { setUser } = useAuth()
+  // Set by the registration form after a successful sign-up.
+  const justRegistered =
+    (useLocation().state as { registered?: boolean } | null)?.registered === true
   const controllerRef = useRef<AbortController | null>(null)
 
   // Cancel an in-flight login if the form unmounts.
@@ -53,6 +56,14 @@ function LoginForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit} aria-busy={submitting} className="flex flex-col gap-4">
+      {justRegistered && !formError && (
+        <p
+          role="status"
+          className="rounded-md border border-green-700 bg-green-50 p-3 text-sm text-green-900"
+        >
+          {t('login.registered')}
+        </p>
+      )}
       {formError && (
         <p
           role="alert"
