@@ -20,6 +20,8 @@ function LoginForm() {
   // Set by RequireAuth when a 401 ended the session while the app was open.
   const sessionExpired = locationState?.expired === true
   const controllerRef = useRef<AbortController | null>(null)
+  // A ref (not state) so two submits before the next render still send one request.
+  const busyRef = useRef(false)
 
   // Cancel an in-flight login if the form unmounts.
   useEffect(() => () => controllerRef.current?.abort(), [])
@@ -32,7 +34,7 @@ function LoginForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting) return // ignore double submits
+    if (busyRef.current) return // ignore double submits
 
     const found = validateLogin(values)
     setErrors(found)
@@ -41,6 +43,7 @@ function LoginForm() {
 
     const controller = new AbortController()
     controllerRef.current = controller
+    busyRef.current = true
     setSubmitting(true)
     try {
       const user = await login(
@@ -54,6 +57,7 @@ function LoginForm() {
       const server = mapServerErrors<keyof LoginValues>(error, ['email', 'password'])
       setErrors(server.fields)
       setFormError(server.form)
+      busyRef.current = false
       setSubmitting(false)
     }
   }

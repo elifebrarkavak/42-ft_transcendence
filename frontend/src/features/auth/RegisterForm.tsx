@@ -14,6 +14,8 @@ function RegisterForm() {
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
   const controllerRef = useRef<AbortController | null>(null)
+  // A ref (not state) so two submits before the next render still send one request.
+  const busyRef = useRef(false)
 
   // Cancel an in-flight request if the form unmounts.
   useEffect(() => () => controllerRef.current?.abort(), [])
@@ -26,7 +28,7 @@ function RegisterForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting) return // ignore double submits
+    if (busyRef.current) return // ignore double submits
 
     const found = validateRegister(values)
     setErrors(found)
@@ -35,6 +37,7 @@ function RegisterForm() {
 
     const controller = new AbortController()
     controllerRef.current = controller
+    busyRef.current = true
     setSubmitting(true)
     try {
       await register(
@@ -49,6 +52,7 @@ function RegisterForm() {
       const server = mapServerErrors<keyof RegisterValues>(error, ['name', 'email', 'password'])
       setErrors(server.fields)
       setFormError(server.form)
+      busyRef.current = false
       setSubmitting(false)
     }
   }
