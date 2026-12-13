@@ -7,6 +7,7 @@ const en = {
   'errors.conflict': 'This record was changed by someone else. Refresh to see the latest version.',
   'errors.field.REQUIRED': 'This field is required.',
   'errors.field.INVALID_EMAIL': 'Enter a valid email address.',
+  'errors.field.EMAIL_ALREADY_USED': 'An account with this email already exists.',
   'errors.field.MAX_LENGTH_100': 'Use at most 100 characters.',
   'errors.field.PASSWORD_TOO_SHORT': 'Password must be at least 8 characters.',
   'errors.field.PASSWORD_REQUIRES_DIGIT': 'Password must contain a digit.',

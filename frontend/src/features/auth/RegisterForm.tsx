@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { paths } from '@/app/paths'
-import { isApiError } from '@/api/errors'
 import { t, translateApiError } from '@/app/temporaryText'
 import { register } from './authApi'
 import FormField from './FormField'
+import { mapServerErrors } from './serverErrors'
 import { validateRegister, type FieldCodes, type RegisterValues } from './validation'
 
 function RegisterForm() {
@@ -46,7 +46,9 @@ function RegisterForm() {
       void navigate(paths.login, { state: { registered: true } })
     } catch (error) {
       if (controller.signal.aborted) return
-      setFormError(isApiError(error) ? error.code : 'UNKNOWN_ERROR')
+      const server = mapServerErrors<keyof RegisterValues>(error, ['name', 'email', 'password'])
+      setErrors(server.fields)
+      setFormError(server.form)
       setSubmitting(false)
     }
   }

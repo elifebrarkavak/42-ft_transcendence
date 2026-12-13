@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { paths } from '@/app/paths'
-import { isApiError } from '@/api/errors'
 import { t, translateApiError } from '@/app/temporaryText'
 import { login } from './authApi'
 import FormField from './FormField'
+import { mapServerErrors } from './serverErrors'
 import { useAuth } from './useAuth'
 import { validateLogin, type FieldCodes, type LoginValues } from './validation'
 
@@ -49,7 +49,9 @@ function LoginForm() {
       setUser(user)
     } catch (error) {
       if (controller.signal.aborted) return
-      setFormError(isApiError(error) ? error.code : 'UNKNOWN_ERROR')
+      const server = mapServerErrors<keyof LoginValues>(error, ['email', 'password'])
+      setErrors(server.fields)
+      setFormError(server.form)
       setSubmitting(false)
     }
   }
