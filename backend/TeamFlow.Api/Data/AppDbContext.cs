@@ -26,6 +26,8 @@ public class AppDbContext
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<Organization> Organizations => Set<Organization>();
+    public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -86,6 +88,44 @@ public class AppDbContext
             friendship.HasOne(item => item.Addressee)
                 .WithMany()
                 .HasForeignKey(item => item.AddresseeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Organization>(organization =>
+        {
+            organization.Property(item => item.Name).HasMaxLength(100);
+
+            // Oluşturan kullanıcı silinirse org kalır, sadece OwnerId boşalır (yetki rolden gelir).
+            organization.HasOne(item => item.Owner)
+                .WithMany()
+                .HasForeignKey(item => item.OwnerId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<OrganizationMember>(member =>
+        {
+            member.Property(item => item.Role)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            // Bir kişi bir org'da tek satır. İlk kolon UserId olduğu için bu index
+            // "kullanıcının org'ları" sorgusunu da hızlandırır: ayrı UserId index'i gerekmez.
+            member.HasIndex(item => new { item.UserId, item.OrganizationId })
+                .IsUnique();
+
+            // "Org'un üyeleri" sorgusu ve org silinirken cascade için.
+            member.HasIndex(item => item.OrganizationId);
+
+            // Org silinince üyelikleri de silinir.
+            member.HasOne(item => item.Organization)
+                .WithMany(item => item.Members)
+                .HasForeignKey(item => item.OrganizationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Kullanıcı silinince üyelikleri de silinir (GDPR).
+            member.HasOne(item => item.User)
+                .WithMany()
+                .HasForeignKey(item => item.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
