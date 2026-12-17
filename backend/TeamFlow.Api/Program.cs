@@ -21,12 +21,16 @@ app.ApplyMigrations();
 // 1) En başta: exception'ları ve body'siz hata cevaplarını { status, code } formatına çevirir.
 app.UseApiErrorResponses();
 
+// 2) nginx'in X-Forwarded-For / X-Forwarded-Proto header'ları: gerçek istemci IP'si (rate limit) ve https.
+app.UseReverseProxyHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-}
 
-app.UseHttpsRedirection();
+    // Docker'da http→https yönlendirmesini nginx yapar; API orada düz http (api:8080).
+    app.UseHttpsRedirection();
+}
 
 app.UseRateLimiter();
 

@@ -8,7 +8,7 @@ namespace TeamFlow.Api.Extensions;
 public static class RateLimitExtensions
 {
     // Login: IP başına dakikada 5 istek (RateLimit__* ile değiştirilebilir).
-    // Not: nginx arkasına geçince RemoteIpAddress nginx olur; o zaman ForwardedHeaders gerekir.
+    // IP, nginx arkasında X-Forwarded-For'dan gelir (ReverseProxyExtensions; UseRateLimiter'dan önce çalışmalı).
     public static IServiceCollection AddLoginRateLimiter(this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
