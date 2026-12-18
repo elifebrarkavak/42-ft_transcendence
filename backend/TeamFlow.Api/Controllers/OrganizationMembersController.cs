@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
@@ -15,7 +14,7 @@ namespace TeamFlow.Api.Controllers;
 [ApiController]
 [Authorize] // login zorunlu; yoksa 401 UNAUTHENTICATED
 [Route("api/organizations/{organizationId:guid}/members")]
-public class OrganizationMembersController : ControllerBase
+public class OrganizationMembersController : ApiControllerBase
 {
     private readonly AppDbContext _db;
 
@@ -28,9 +27,9 @@ public class OrganizationMembersController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> List(Guid organizationId, [FromQuery] PageQuery query)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         if (await _db.GetOrganizationRoleAsync(organizationId, me.Value) is null)
             return OrganizationNotFound();
@@ -60,9 +59,9 @@ public class OrganizationMembersController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Add(Guid organizationId, [FromBody] AddMemberRequest request)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var myRole = await _db.GetOrganizationRoleAsync(organizationId, me.Value);
         if (myRole is null)
@@ -74,7 +73,7 @@ public class OrganizationMembersController : ControllerBase
         var normalizedEmail = request.Email!.Trim().ToUpperInvariant();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail);
         if (user is null)
-            return NotFound(new { status = 404, code = "USER_NOT_FOUND" });
+            return ApiError(StatusCodes.Status404NotFound, "USER_NOT_FOUND");
 
         var alreadyMember = await _db.OrganizationMembers
             .AnyAsync(m => m.OrganizationId == organizationId && m.UserId == user.Id);
@@ -107,9 +106,9 @@ public class OrganizationMembersController : ControllerBase
     public async Task<IActionResult> ChangeRole(
         Guid organizationId, Guid userId, [FromBody] UpdateMemberRoleRequest request)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var myRole = await _db.GetOrganizationRoleAsync(organizationId, me.Value);
         if (myRole is null)
@@ -139,9 +138,9 @@ public class OrganizationMembersController : ControllerBase
     [HttpDelete("{userId:guid}")]
     public async Task<IActionResult> Remove(Guid organizationId, Guid userId)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var myRole = await _db.GetOrganizationRoleAsync(organizationId, me.Value);
         if (myRole is null)
@@ -169,21 +168,15 @@ public class OrganizationMembersController : ControllerBase
         await _db.OrganizationMembers.CountAsync(m =>
             m.OrganizationId == organizationId && m.Role == OrganizationRole.ADMIN) <= 1;
 
-    private NotFoundObjectResult OrganizationNotFound() =>
-        NotFound(new { status = 404, code = "ORGANIZATION_NOT_FOUND" });
+    private ObjectResult OrganizationNotFound() =>
+        ApiError(StatusCodes.Status404NotFound, "ORGANIZATION_NOT_FOUND");
 
-    private NotFoundObjectResult MemberNotFound() =>
-        NotFound(new { status = 404, code = "MEMBER_NOT_FOUND" });
+    private ObjectResult MemberNotFound() =>
+        ApiError(StatusCodes.Status404NotFound, "MEMBER_NOT_FOUND");
 
-    private ConflictObjectResult AlreadyMember() =>
-        Conflict(new { status = 409, code = "ALREADY_MEMBER" });
+    private ObjectResult AlreadyMember() =>
+        ApiError(StatusCodes.Status409Conflict, "ALREADY_MEMBER");
 
-    private ConflictObjectResult LastAdmin() =>
-        Conflict(new { status = 409, code = "LAST_ADMIN" });
-
-    private ObjectResult Forbidden() =>
-        StatusCode(StatusCodes.Status403Forbidden, new { status = 403, code = "FORBIDDEN" });
-
-    private Guid? CurrentUserId() =>
-        Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id) ? id : null;
+    private ObjectResult LastAdmin() =>
+        ApiError(StatusCodes.Status409Conflict, "LAST_ADMIN");
 }

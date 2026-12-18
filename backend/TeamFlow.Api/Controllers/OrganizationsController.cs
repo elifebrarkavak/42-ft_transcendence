@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
@@ -15,7 +14,7 @@ namespace TeamFlow.Api.Controllers;
 [ApiController]
 [Authorize] // login zorunlu; yoksa 401 UNAUTHENTICATED
 [Route("api/organizations")]
-public class OrganizationsController : ControllerBase
+public class OrganizationsController : ApiControllerBase
 {
     private readonly AppDbContext _db;
 
@@ -28,9 +27,9 @@ public class OrganizationsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] PageQuery query)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var memberships = _db.OrganizationMembers
             .AsNoTracking()
@@ -59,9 +58,9 @@ public class OrganizationsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] OrganizationRequest request)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var now = DateTime.UtcNow;
         var organization = new Organization
@@ -88,9 +87,9 @@ public class OrganizationsController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var myRole = await _db.GetOrganizationRoleAsync(id, me.Value);
         if (myRole is null)
@@ -104,9 +103,9 @@ public class OrganizationsController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] OrganizationRequest request)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var myRole = await _db.GetOrganizationRoleAsync(id, me.Value);
         if (myRole is null)
@@ -127,9 +126,9 @@ public class OrganizationsController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var myRole = await _db.GetOrganizationRoleAsync(id, me.Value);
         if (myRole is null)
@@ -148,12 +147,6 @@ public class OrganizationsController : ControllerBase
         return NoContent();
     }
 
-    private NotFoundObjectResult OrganizationNotFound() =>
-        NotFound(new { status = 404, code = "ORGANIZATION_NOT_FOUND" });
-
-    private ObjectResult Forbidden() =>
-        StatusCode(StatusCodes.Status403Forbidden, new { status = 403, code = "FORBIDDEN" });
-
-    private Guid? CurrentUserId() =>
-        Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id) ? id : null;
+    private ObjectResult OrganizationNotFound() =>
+        ApiError(StatusCodes.Status404NotFound, "ORGANIZATION_NOT_FOUND");
 }
