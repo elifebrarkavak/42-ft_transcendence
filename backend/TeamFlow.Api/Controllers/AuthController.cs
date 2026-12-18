@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
 using TeamFlow.Api.Options;
@@ -13,7 +12,7 @@ namespace TeamFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController : ControllerBase
+public class AuthController : ApiControllerBase
 {
     private static readonly string DummyPasswordHash =
         new PasswordHasher<ApplicationUser>().HashPassword(new ApplicationUser(), "dummy-password");
@@ -55,12 +54,7 @@ public class AuthController : ControllerBase
         {
             // Aynı e-postayla eşzamanlı iki kayıt: unique index'e takıldı.
             // Normal duplicate ile aynı cevap, frontend tek şekil görsün.
-            return BadRequest(new
-            {
-                status = 400,
-                code = "VALIDATION_ERROR",
-                errors = new { email = new[] { "EMAIL_ALREADY_USED" } }
-            });
+            return ValidationError("email", "EMAIL_ALREADY_USED");
         }
         if (!result.Succeeded)
         {
@@ -105,12 +99,7 @@ public class AuthController : ControllerBase
                 }
             }
 
-            return BadRequest(new
-            {
-                status = 400,
-                code = "VALIDATION_ERROR",
-                errors = identityErrors
-            });
+            return ValidationErrors(identityErrors.ToDictionary(e => e.Key, e => e.Value.ToArray()));
         }
         return StatusCode(StatusCodes.Status201Created, new
         {
@@ -135,20 +124,12 @@ public class AuthController : ControllerBase
         {
             _userManager.PasswordHasher.VerifyHashedPassword(
                 new ApplicationUser(), DummyPasswordHash, password);
-            return Unauthorized(new
-            {
-                status = 401,
-                code = "INVALID_CREDENTIALS"
-            });
+            return ApiError(StatusCodes.Status401Unauthorized, "INVALID_CREDENTIALS");
         }
 
         if(await _userManager.IsLockedOutAsync(user))
         {
-            return StatusCode(StatusCodes.Status423Locked, new
-            {
-                status = 423,
-                code = "ACCOUNT_LOCKED"
-            });
+            return ApiError(StatusCodes.Status423Locked, "ACCOUNT_LOCKED");
         }
 
         var passwordIsValid = await _userManager.CheckPasswordAsync(
@@ -157,11 +138,7 @@ public class AuthController : ControllerBase
         if(!passwordIsValid)
         {
             await _userManager.AccessFailedAsync(user);
-            return Unauthorized(new
-            {
-                status = 401,
-                code = "INVALID_CREDENTIALS"
-            });
+            return ApiError(StatusCodes.Status401Unauthorized, "INVALID_CREDENTIALS");
         }
 
         await _userManager.ResetAccessFailedCountAsync(user);
@@ -184,8 +161,8 @@ public class AuthController : ControllerBase
             return NoContent();
 
         // Token'daki ad/rol eskimiş olabilir; güncel bilgiyi DB'den oku.
-        var userId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-        var user = userId is null ? null : await _userManager.FindByIdAsync(userId);
+        var userId = CurrentUserId;
+        var user = userId is null ? null : await _userManager.FindByIdAsync(userId.Value.ToString());
 
         if (user is null)
         {
