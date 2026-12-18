@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
@@ -13,7 +12,7 @@ namespace TeamFlow.Api.Controllers;
 [ApiController]
 [Authorize] // login zorunlu; yoksa 401 UNAUTHENTICATED
 [Route("api/users")]
-public class UsersController : ControllerBase
+public class UsersController : ApiControllerBase
 {
     private const int SearchLimit = 20;
     private const int MaxAvatarBytes = 2 * 1024 * 1024; // 2 MB
@@ -34,7 +33,7 @@ public class UsersController : ControllerBase
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
 
         if (user is null)
-            return NotFound(new { status = 404, code = "USER_NOT_FOUND" });
+            return ApiError(StatusCodes.Status404NotFound, "USER_NOT_FOUND");
 
         return Ok(PublicUserResponse.From(user));
     }
@@ -48,11 +47,16 @@ public class UsersController : ControllerBase
 
         var user = await CurrentUserAsync();
         if (user is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         user.Name = name;
         user.UpdatedAt = DateTime.UtcNow;
-        await _userManager.UpdateAsync(user);
+
+        // Identity hata fırlatmaz, sonuç döner. Aynı anda iki güncelleme olursa ConcurrencyStamp
+        // tutmaz ve kayıt yapılmaz: 200 dönersek kullanıcı kaydedildi sanır.
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+            return ApiError(StatusCodes.Status409Conflict, "CONCURRENCY_CONFLICT");
 
         return Ok(MeResponse.From(user));
     }
@@ -68,7 +72,7 @@ public class UsersController : ControllerBase
         // %, _ ve \ LIKE'ta özel karakter; düz metin olarak aransın.
         var escaped = text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
         var pattern = $"%{escaped}%";
-        var myId = CurrentUserId();
+        var myId = CurrentUserId;
 
         var items = await _db.Users
             .AsNoTracking()
@@ -113,7 +117,7 @@ public class UsersController : ControllerBase
 
         var user = await CurrentUserAsync();
         if (user is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var now = DateTime.UtcNow;
         var avatar = await _db.UserAvatars.FindAsync(user.Id);
@@ -140,7 +144,7 @@ public class UsersController : ControllerBase
     {
         var user = await CurrentUserAsync();
         if (user is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var avatar = await _db.UserAvatars.FindAsync(user.Id);
         if (avatar is not null)
@@ -162,27 +166,16 @@ public class UsersController : ControllerBase
     {
         var avatar = await _db.UserAvatars.AsNoTracking().FirstOrDefaultAsync(a => a.UserId == id);
         if (avatar is null)
-            return NotFound(new { status = 404, code = "AVATAR_NOT_FOUND" });
+            return ApiError(StatusCodes.Status404NotFound, "AVATAR_NOT_FOUND");
 
         // Tarayıcı içeriğe bakıp tipi kendisi tahmin etmesin; sadece kayıtlı tip geçerli.
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(avatar.Data, avatar.ContentType);
     }
 
-    private Guid? CurrentUserId() =>
-        Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id) ? id : null;
-
     private async Task<ApplicationUser?> CurrentUserAsync()
     {
-        var id = CurrentUserId();
+        var id = CurrentUserId;
         return id is null ? null : await _userManager.FindByIdAsync(id.Value.ToString());
     }
-
-    private BadRequestObjectResult ValidationError(string field, string code) =>
-        BadRequest(new
-        {
-            status = 400,
-            code = "VALIDATION_ERROR",
-            errors = new Dictionary<string, string[]> { [field] = new[] { code } }
-        });
 }
