@@ -26,7 +26,7 @@ export type PagedResponse<T> = {
 
 // ---- Roles ----
 export type SiteRole = 'USER' | 'SITE_ADMIN'
-// ASSUMED: organization roles (plan v2 section 5-6).
+// Verified: OrganizationRole enum in the backend feat/organizations branch.
 export type OrganizationRole = 'ADMIN' | 'MANAGER' | 'MEMBER'
 
 // ---- Auth (verified) ----
@@ -70,15 +70,32 @@ export type Task = TaskBase & {
   updatedAt: IsoDateString
 }
 
-// ---- Organizations and projects (ASSUMED: plan v2 sections 5 and 7) ----
+// ---- Organizations ----
+// Verified against the backend branch feat/organizations (OrganizationDtos.cs); that branch is
+// not on main yet, so re-check after it is merged.
+
+/** POST /api/organizations and PUT /api/organizations/{id}: the name is trimmed by the backend. */
+export type OrganizationRequest = { name: string }
+
+/** GET /api/organizations/{id}, POST (201) and PUT. `myRole` is the caller's role in this organization. */
 export type Organization = {
   id: Id
   name: string
-  ownerId: Id
+  ownerId: Id | null
+  myRole: OrganizationRole
   createdAt: IsoDateString
   updatedAt: IsoDateString
 }
 
+/** One row of GET /api/organizations (only organizations the caller is a member of). */
+export type OrganizationListItem = {
+  id: Id
+  name: string
+  myRole: OrganizationRole
+  createdAt: IsoDateString
+}
+
+// ---- Organization members and projects (ASSUMED: plan v2 sections 5 and 7) ----
 export type OrganizationMember = {
   id: Id
   userId: Id
