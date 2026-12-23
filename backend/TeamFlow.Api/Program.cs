@@ -10,7 +10,8 @@ builder.Services
     .AddDatabase(builder.Configuration)     // EF Core + Npgsql
     .AddAppIdentity()                       // Identity: kullanıcı, parola kuralları, lockout
     .AddLoginRateLimiter()                  // login'e IP başına limit
-    .AddJwtCookieAuthentication();          // cookie'deki JWT ile kimlik doğrulama
+    .AddJwtCookieAuthentication()           // cookie'deki JWT ile kimlik doğrulama
+    .AddAppAuthorization();                 // policy'ler: OrgMember/OrgManager/OrgAdmin, SiteAdmin
 
 var app = builder.Build();
 
