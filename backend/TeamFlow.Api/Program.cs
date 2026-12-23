@@ -1,3 +1,4 @@
+using TeamFlow.Api.Data.Seed;
 using TeamFlow.Api.Extensions;
 using TeamFlow.Api.Middleware;
 
@@ -16,6 +17,9 @@ builder.Services
 var app = builder.Build();
 
 app.ApplyMigrations();
+
+// İlk SITE_ADMIN: SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD verilmişse (Data/Seed/AdminSeeder.cs).
+await app.SeedAdminAsync();
 
 // HTTP pipeline: sıra önemli, istek yukarıdan aşağı geçer.
 
