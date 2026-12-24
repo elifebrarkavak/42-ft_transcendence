@@ -1,26 +1,28 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TeamFlow.Api.Authorization;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
-using TeamFlow.Api.Services;
 
 namespace TeamFlow.Api.Controllers;
 
 // Org üyeleri. Kural (plan 6.2): ekle / rol değiştir / çıkar sadece ADMIN; listeyi her üye görür;
 // herkes kendini çıkarabilir (org'dan ayrılma). Son ADMIN çıkarılamaz ve rolü düşürülemez:
-// ADMIN'siz kalan org'u kimse yönetemez.
+// ADMIN'siz kalan org'u kimse yönetemez. Yetki org policy'leriyle (Authorization/): üye değil → 404, rol yetmiyor → 403.
 [ApiController]
 [Authorize] // login zorunlu; yoksa 401 UNAUTHENTICATED
 [Route("api/organizations/{organizationId:guid}/members")]
 public class OrganizationMembersController : ApiControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly IAuthorizationService _authorization;
 
-    public OrganizationMembersController(AppDbContext db)
+    public OrganizationMembersController(AppDbContext db, IAuthorizationService authorization)
     {
         _db = db;
+        _authorization = authorization;
     }
 
     // Rol sırasına göre (ADMIN, MANAGER, MEMBER), sonra isme göre.
@@ -31,8 +33,8 @@ public class OrganizationMembersController : ApiControllerBase
         if (me is null)
             return Unauthenticated();
 
-        if (await _db.GetOrganizationRoleAsync(organizationId, me.Value) is null)
-            return OrganizationNotFound();
+        if (await AuthorizeOrganizationAsync(_authorization, organizationId, Policies.OrgMember) is { } denied)
+            return denied;
 
         var members = _db.OrganizationMembers
             .AsNoTracking()
@@ -63,11 +65,8 @@ public class OrganizationMembersController : ApiControllerBase
         if (me is null)
             return Unauthenticated();
 
-        var myRole = await _db.GetOrganizationRoleAsync(organizationId, me.Value);
-        if (myRole is null)
-            return OrganizationNotFound();
-        if (myRole != OrganizationRole.ADMIN)
-            return Forbidden();
+        if (await AuthorizeOrganizationAsync(_authorization, organizationId, Policies.OrgAdmin) is { } denied)
+            return denied;
 
         // Identity email'i büyük harfe çevrilmiş haliyle de saklar (NormalizedEmail, index'li).
         var normalizedEmail = request.Email!.Trim().ToUpperInvariant();
@@ -110,11 +109,8 @@ public class OrganizationMembersController : ApiControllerBase
         if (me is null)
             return Unauthenticated();
 
-        var myRole = await _db.GetOrganizationRoleAsync(organizationId, me.Value);
-        if (myRole is null)
-            return OrganizationNotFound();
-        if (myRole != OrganizationRole.ADMIN)
-            return Forbidden();
+        if (await AuthorizeOrganizationAsync(_authorization, organizationId, Policies.OrgAdmin) is { } denied)
+            return denied;
 
         var member = await _db.OrganizationMembers
             .Include(m => m.User)
@@ -142,11 +138,10 @@ public class OrganizationMembersController : ApiControllerBase
         if (me is null)
             return Unauthenticated();
 
-        var myRole = await _db.GetOrganizationRoleAsync(organizationId, me.Value);
-        if (myRole is null)
-            return OrganizationNotFound();
-        if (userId != me && myRole != OrganizationRole.ADMIN)
-            return Forbidden();
+        // Kendini çıkarmak (ayrılmak) için üye olmak yeter; başkasını çıkarmak ADMIN işi.
+        var policy = userId == me ? Policies.OrgMember : Policies.OrgAdmin;
+        if (await AuthorizeOrganizationAsync(_authorization, organizationId, policy) is { } denied)
+            return denied;
 
         var member = await _db.OrganizationMembers
             .FirstOrDefaultAsync(m => m.OrganizationId == organizationId && m.UserId == userId);
@@ -167,9 +162,6 @@ public class OrganizationMembersController : ApiControllerBase
     private async Task<bool> IsOnlyAdminAsync(Guid organizationId) =>
         await _db.OrganizationMembers.CountAsync(m =>
             m.OrganizationId == organizationId && m.Role == OrganizationRole.ADMIN) <= 1;
-
-    private ObjectResult OrganizationNotFound() =>
-        ApiError(StatusCodes.Status404NotFound, "ORGANIZATION_NOT_FOUND");
 
     private ObjectResult MemberNotFound() =>
         ApiError(StatusCodes.Status404NotFound, "MEMBER_NOT_FOUND");
