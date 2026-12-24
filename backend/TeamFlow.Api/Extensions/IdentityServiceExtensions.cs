@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
+using TeamFlow.Api.Services;
 using TeamFlow.Api.Validators;
 
 namespace TeamFlow.Api.Extensions;
@@ -27,6 +28,9 @@ public static class IdentityServiceExtensions
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>();
+
+        // Kullanıcı silme + org'ları sahipsiz bırakmama kuralı (admin silme, ileride GDPR).
+        services.AddScoped<UserDeletionService>();
 
         return services;
     }
