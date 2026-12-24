@@ -69,9 +69,7 @@ public class UsersController : ApiControllerBase
         if (text.Length < 2)
             return ValidationError("q", "MIN_LENGTH_2");
 
-        // %, _ ve \ LIKE'ta özel karakter; düz metin olarak aransın.
-        var escaped = text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
-        var pattern = $"%{escaped}%";
+        var pattern = LikePattern.Contains(text);
         var myId = CurrentUserId;
 
         var items = await _db.Users
