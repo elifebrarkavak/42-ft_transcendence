@@ -1,15 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TeamFlow.Api.Authorization;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
-using TeamFlow.Api.Services;
 
 namespace TeamFlow.Api.Controllers;
 
 // Organizasyon CRUD. Kural (plan 6.2): düzenle / sil sadece ADMIN; görüntüle her üye.
-// Üye olmayana 404 (org'un var olduğu bile sızmaz), üye ama rolü yetmeyene 403.
+// Yetki org policy'leriyle (Authorization/): üye olmayana 404 (org'un var olduğu bile sızmaz),
+// üye ama rolü yetmeyene 403.
 // Alan kuralları (name REQUIRED / MAX_LENGTH_100, page / pageSize) validator'larda.
 [ApiController]
 [Authorize] // login zorunlu; yoksa 401 UNAUTHENTICATED
@@ -17,10 +18,12 @@ namespace TeamFlow.Api.Controllers;
 public class OrganizationsController : ApiControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly IAuthorizationService _authorization;
 
-    public OrganizationsController(AppDbContext db)
+    public OrganizationsController(AppDbContext db, IAuthorizationService authorization)
     {
         _db = db;
+        _authorization = authorization;
     }
 
     // Sadece üye olduğum org'lar, isme göre. Başkalarının org'ları hiçbir listede görünmez.
@@ -91,12 +94,17 @@ public class OrganizationsController : ApiControllerBase
         if (me is null)
             return Unauthenticated();
 
-        var myRole = await _db.GetOrganizationRoleAsync(id, me.Value);
-        if (myRole is null)
-            return OrganizationNotFound();
+        if (await AuthorizeOrganizationAsync(_authorization, id, Policies.OrgMember) is { } denied)
+            return denied;
 
-        var organization = await _db.Organizations.AsNoTracking().FirstAsync(o => o.Id == id);
-        return Ok(OrganizationResponse.From(organization, myRole.Value));
+        // Cevaptaki myRole için üyelik satırı org'la birlikte tek sorguda.
+        var row = await _db.OrganizationMembers
+            .AsNoTracking()
+            .Where(m => m.OrganizationId == id && m.UserId == me)
+            .Select(m => new { m.Role, m.Organization })
+            .FirstAsync();
+
+        return Ok(OrganizationResponse.From(row.Organization, row.Role));
     }
 
     // Sadece ADMIN: org adını değiştir.
@@ -107,18 +115,16 @@ public class OrganizationsController : ApiControllerBase
         if (me is null)
             return Unauthenticated();
 
-        var myRole = await _db.GetOrganizationRoleAsync(id, me.Value);
-        if (myRole is null)
-            return OrganizationNotFound();
-        if (myRole != OrganizationRole.ADMIN)
-            return Forbidden();
+        if (await AuthorizeOrganizationAsync(_authorization, id, Policies.OrgAdmin) is { } denied)
+            return denied;
 
         var organization = await _db.Organizations.FirstAsync(o => o.Id == id);
         organization.Name = request.Name!.Trim();
         organization.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
-        return Ok(OrganizationResponse.From(organization, myRole.Value));
+        // OrgAdmin policy'sinden geçti: rolü ADMIN.
+        return Ok(OrganizationResponse.From(organization, OrganizationRole.ADMIN));
     }
 
     // Sadece ADMIN: org'u sil. Üyelikler cascade ile silinir (Faz 4'te projeler ve task'lar da).
@@ -130,11 +136,8 @@ public class OrganizationsController : ApiControllerBase
         if (me is null)
             return Unauthenticated();
 
-        var myRole = await _db.GetOrganizationRoleAsync(id, me.Value);
-        if (myRole is null)
-            return OrganizationNotFound();
-        if (myRole != OrganizationRole.ADMIN)
-            return Forbidden();
+        if (await AuthorizeOrganizationAsync(_authorization, id, Policies.OrgAdmin) is { } denied)
+            return denied;
 
         // Members yüklenir: EF de silinecek üyelikleri bilir (Postgres zaten FK cascade ile siler).
         var organization = await _db.Organizations
@@ -146,7 +149,4 @@ public class OrganizationsController : ApiControllerBase
 
         return NoContent();
     }
-
-    private ObjectResult OrganizationNotFound() =>
-        ApiError(StatusCodes.Status404NotFound, "ORGANIZATION_NOT_FOUND");
 }
