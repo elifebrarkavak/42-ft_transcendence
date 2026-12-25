@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using TeamFlow.Api.Authorization;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
@@ -11,12 +10,13 @@ using TeamFlow.Api.Services;
 namespace TeamFlow.Api.Controllers;
 
 // Site admin paneli: kullanıcıları listele / görüntüle / düzenle / sil, site rolü ver (plan 6.1).
-// İki kontrol: Roles = JWT'deki "role" claim'i; Policy = rol DB'de hâlâ SITE_ADMIN mi (eski token'a karşı).
+// Roles = "role" claim'i. Bu claim her istekte DB'deki güncel rolle değiştirilir
+// (Authorization/CurrentUserTokenValidator.cs): admin'liği alınan birinin eski token'ı işe yaramaz.
 // Giriş yoksa 401, admin değilse 403 FORBIDDEN (gövdeyi UseApiErrorResponses yazar).
 // Admin kendini silemez ve kendi rolünü değiştiremez: böylece son SITE_ADMIN de düşürülemez
 // (onu ancak başka bir admin düşürebilir).
 [ApiController]
-[Authorize(Roles = nameof(SiteRole.SITE_ADMIN), Policy = Policies.SiteAdmin)]
+[Authorize(Roles = nameof(SiteRole.SITE_ADMIN))]
 [Route("api/admin/users")]
 public class AdminUsersController : ApiControllerBase
 {
@@ -112,8 +112,8 @@ public class AdminUsersController : ApiControllerBase
         return Ok(AdminUserResponse.From(user, DateTimeOffset.UtcNow));
     }
 
-    // Site rolü: USER / SITE_ADMIN. Yeni rol, kullanıcının bir sonraki login'inde JWT'ye girer;
-    // admin endpoint'leri ise DB'ye baktığı için düşürülen admin hemen erişimini kaybeder.
+    // Site rolü: USER / SITE_ADMIN. Rol her istekte DB'den okunduğu için değişiklik kullanıcının
+    // bir sonraki isteğinde geçerli (yeniden login gerekmez); düşürülen admin hemen erişimini kaybeder.
     [HttpPut("{id:guid}/role")]
     public async Task<IActionResult> ChangeRole(Guid id, [FromBody] UpdateSiteRoleRequest request)
     {
