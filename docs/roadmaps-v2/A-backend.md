@@ -40,12 +40,12 @@
 
 ## Faz 2 – Organization (Hafta 3–4)
 
-- [ ] `Organization`, `OrganizationMember`, unique `(userId, organizationId)`, index `OrganizationMembers(userId)`
-- [ ] Org oluşturma + oluşturanı ADMIN ekleme **tek transaction**
-- [ ] `GET/POST /api/organizations`, `GET/PUT/DELETE /api/organizations/{id}` (cascade)
-- [ ] `GET/POST /api/organizations/{id}/members`, `PUT/DELETE /api/organizations/{id}/members/{userId}`
-- [ ] Son ADMIN çıkarılamaz / rolü düşürülemez
-- [ ] Listeler sadece kullanıcının üye olduğu org'lar
+- [x] `Organization`, `OrganizationMember`, unique `(userId, organizationId)`, index `OrganizationMembers(userId)`
+- [x] Org oluşturma + oluşturanı ADMIN ekleme **tek transaction**
+- [x] `GET/POST /api/organizations`, `GET/PUT/DELETE /api/organizations/{id}` (cascade)
+- [x] `GET/POST /api/organizations/{id}/members`, `PUT/DELETE /api/organizations/{id}/members/{userId}`
+- [x] Son ADMIN çıkarılamaz / rolü düşürülemez
+- [x] Listeler sadece kullanıcının üye olduğu org'lar
 
 ## Faz 3 – Permissions (Hafta 4–5)
 
