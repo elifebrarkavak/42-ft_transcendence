@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using TeamFlow.Api.Authorization;
 using TeamFlow.Api.Options;
 using TeamFlow.Api.Services;
 
@@ -44,7 +45,11 @@ public static class AuthServiceExtensions
                     {
                         context.Token = context.Request.Cookies[JwtTokenService.CookieName];
                         return Task.CompletedTask;
-                    }
+                    },
+
+                    // İmza geçerli token'ın kullanıcısı DB'de hâlâ var mı, rolü ne? Silinen kullanıcı anonim olur,
+                    // rol değişikliği bir sonraki istekte geçerli (Authorization/CurrentUserTokenValidator.cs).
+                    OnTokenValidated = CurrentUserTokenValidator.ValidateAsync
                 };
             });
 
