@@ -7,6 +7,4 @@ public static class Policies
     public const string OrgMember = "OrgMember";   // en az MEMBER (her üye)
     public const string OrgManager = "OrgManager"; // en az MANAGER
     public const string OrgAdmin = "OrgAdmin";     // sadece ADMIN
-
-    public const string SiteAdmin = "SiteAdmin";   // DB'de SiteRole = SITE_ADMIN
 }

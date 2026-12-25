@@ -6,8 +6,9 @@ namespace TeamFlow.Api.Extensions;
 
 public static class AuthorizationExtensions
 {
-    // Policy'ler (Authorization/Policies.cs) ve onları değerlendiren handler'lar.
-    // Handler'lar AppDbContext kullandığı için scoped.
+    // Org policy'leri (Authorization/Policies.cs) ve onları değerlendiren handler.
+    // Handler AppDbContext kullandığı için scoped. Site rolü policy değil: [Authorize(Roles = ...)]
+    // ile kontrol edilir, "role" claim'ini CurrentUserTokenValidator DB'den günceller.
     public static IServiceCollection AddAppAuthorization(this IServiceCollection services)
     {
         services.AddAuthorization(options =>
@@ -18,13 +19,9 @@ public static class AuthorizationExtensions
                 policy.AddRequirements(new OrganizationRoleRequirement(OrganizationRole.MANAGER)));
             options.AddPolicy(Policies.OrgAdmin, policy =>
                 policy.AddRequirements(new OrganizationRoleRequirement(OrganizationRole.ADMIN)));
-
-            options.AddPolicy(Policies.SiteAdmin, policy =>
-                policy.RequireAuthenticatedUser().AddRequirements(new SiteAdminRequirement()));
         });
 
         services.AddScoped<IAuthorizationHandler, OrganizationRoleHandler>();
-        services.AddScoped<IAuthorizationHandler, SiteAdminHandler>();
 
         return services;
     }
