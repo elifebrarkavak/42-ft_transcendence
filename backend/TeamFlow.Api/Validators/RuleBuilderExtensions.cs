@@ -32,6 +32,10 @@ public static class RuleBuilderExtensions
     public static IRuleBuilderOptions<T, string?> ValidOrganizationRole<T>(this IRuleBuilder<T, string?> rule) =>
         rule.Must(role => Enum.GetNames<OrganizationRole>().Contains(role)).WithErrorCode("INVALID_ROLE");
 
+    // "USER" / "SITE_ADMIN" (büyük harf, tam eşleşme).
+    public static IRuleBuilderOptions<T, string?> ValidSiteRole<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.Must(role => Enum.GetNames<SiteRole>().Contains(role)).WithErrorCode("INVALID_ROLE");
+
     // Tüm parola kuralları birlikte döner: kullanıcı eksiklerin hepsini tek seferde görür.
     public static IRuleBuilder<T, string?> ValidPassword<T>(this IRuleBuilder<T, string?> rule)
     {

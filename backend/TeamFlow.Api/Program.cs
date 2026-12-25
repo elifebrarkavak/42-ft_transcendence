@@ -1,3 +1,4 @@
+using TeamFlow.Api.Data.Seed;
 using TeamFlow.Api.Extensions;
 using TeamFlow.Api.Middleware;
 
@@ -10,11 +11,15 @@ builder.Services
     .AddDatabase(builder.Configuration)     // EF Core + Npgsql
     .AddAppIdentity()                       // Identity: kullanıcı, parola kuralları, lockout
     .AddLoginRateLimiter()                  // login'e IP başına limit
-    .AddJwtCookieAuthentication();          // cookie'deki JWT ile kimlik doğrulama
+    .AddJwtCookieAuthentication()           // cookie'deki JWT ile kimlik doğrulama
+    .AddAppAuthorization();                 // org policy'leri: OrgMember/OrgManager/OrgAdmin
 
 var app = builder.Build();
 
 app.ApplyMigrations();
+
+// İlk SITE_ADMIN: SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD verilmişse (Data/Seed/AdminSeeder.cs).
+await app.SeedAdminAsync();
 
 // HTTP pipeline: sıra önemli, istek yukarıdan aşağı geçer.
 
