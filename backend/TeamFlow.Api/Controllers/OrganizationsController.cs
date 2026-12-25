@@ -102,7 +102,11 @@ public class OrganizationsController : ApiControllerBase
             .AsNoTracking()
             .Where(m => m.OrganizationId == id && m.UserId == me)
             .Select(m => new { m.Role, m.Organization })
-            .FirstAsync();
+            .FirstOrDefaultAsync();
+
+        // Policy kontrolü ile bu okuma arasında üyelik silinmiş olabilir (org silindi / üye çıkarıldı).
+        if (row is null)
+            return ApiError(StatusCodes.Status404NotFound, "ORGANIZATION_NOT_FOUND");
 
         return Ok(OrganizationResponse.From(row.Organization, row.Role));
     }

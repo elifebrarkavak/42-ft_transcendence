@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using TeamFlow.Api.Domain;
 
 namespace TeamFlow.Api.Dtos;
@@ -34,5 +35,10 @@ public record AdminUserResponse(
 {
     public static AdminUserResponse From(ApplicationUser user, DateTimeOffset now) =>
         new(user.Id, user.Name, user.Email, user.AvatarUrl, user.SiteRole.ToString(),
+            user.CreatedAt, user.LastSeenAt, user.LockoutEnd > now);
+
+    // Aynı eşleme, SQL'e çevrilebilir hali: List / Get sadece bu sütunları çeker (PasswordHash vb. hiç gelmez).
+    public static Expression<Func<ApplicationUser, AdminUserResponse>> Projection(DateTimeOffset now) =>
+        user => new AdminUserResponse(user.Id, user.Name, user.Email, user.AvatarUrl, user.SiteRole.ToString(),
             user.CreatedAt, user.LastSeenAt, user.LockoutEnd > now);
 }

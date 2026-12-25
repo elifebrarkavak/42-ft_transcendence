@@ -50,15 +50,13 @@ public class AdminUsersController : ApiControllerBase
 
         var totalCount = await users.CountAsync();
 
-        var page = await users
+        var items = await users
             .OrderBy(u => u.Name)
             .ThenBy(u => u.Id) // aynı isimliler sayfalar arasında kaymasın
             .Skip(query.Skip)
             .Take(query.PageSize)
+            .Select(AdminUserResponse.Projection(DateTimeOffset.UtcNow))
             .ToListAsync();
-
-        var now = DateTimeOffset.UtcNow;
-        var items = page.Select(u => AdminUserResponse.From(u, now)).ToList();
 
         return Ok(new PagedResponse<AdminUserResponse>(items, query.Page, query.PageSize, totalCount));
     }
@@ -66,11 +64,15 @@ public class AdminUsersController : ApiControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id)
     {
-        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+        var user = await _db.Users
+            .AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(AdminUserResponse.Projection(DateTimeOffset.UtcNow))
+            .FirstOrDefaultAsync();
         if (user is null)
             return UserNotFound();
 
-        return Ok(AdminUserResponse.From(user, DateTimeOffset.UtcNow));
+        return Ok(user);
     }
 
     // Ad ve email. Parola buradan değişmez.
