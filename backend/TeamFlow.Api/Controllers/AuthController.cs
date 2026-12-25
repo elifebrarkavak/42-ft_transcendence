@@ -158,7 +158,13 @@ public class AuthController : ApiControllerBase
     public async Task<IActionResult> Me()
     {
         if (User.Identity?.IsAuthenticated != true)
+        {
+            // Cookie var ama doğrulanmadı (süresi dolmuş, bozuk ya da kullanıcısı silinmiş):
+            // tarayıcıda kalıp her istekte gönderilmesin.
+            if (Request.Cookies.ContainsKey(JwtTokenService.CookieName))
+                Response.Cookies.Delete(JwtTokenService.CookieName, _tokenService.CreateCookieOptions());
             return NoContent();
+        }
 
         // Token'daki ad/rol eskimiş olabilir; güncel bilgiyi DB'den oku.
         var userId = CurrentUserId;
