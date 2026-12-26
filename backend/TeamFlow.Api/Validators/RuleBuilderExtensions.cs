@@ -36,6 +36,15 @@ public static class RuleBuilderExtensions
     public static IRuleBuilderOptions<T, string?> ValidSiteRole<T>(this IRuleBuilder<T, string?> rule) =>
         rule.Must(role => Enum.GetNames<SiteRole>().Contains(role)).WithErrorCode("INVALID_ROLE");
 
+    // Enum adı (büyük harf, tam eşleşme): "IN_PROGRESS", "HIGH". Sayı ("1") ya da küçük harf kabul edilmez.
+    public static IRuleBuilderOptions<T, string?> ValidEnum<T, TEnum>(this IRuleBuilder<T, string?> rule, string code)
+        where TEnum : struct, Enum =>
+        rule.Must(value => Enum.GetNames<TEnum>().Contains(value)).WithErrorCode(code);
+
+    // Trim sonrası en fazla max karakter. Kod: MAX_LENGTH_2000 gibi. Boş alan (null) geçer: opsiyonel alanlar için.
+    public static IRuleBuilderOptions<T, string?> MaxLength<T>(this IRuleBuilder<T, string?> rule, int max) =>
+        rule.Must(value => value is null || value.Trim().Length <= max).WithErrorCode($"MAX_LENGTH_{max}");
+
     // Tüm parola kuralları birlikte döner: kullanıcı eksiklerin hepsini tek seferde görür.
     public static IRuleBuilder<T, string?> ValidPassword<T>(this IRuleBuilder<T, string?> rule)
     {
