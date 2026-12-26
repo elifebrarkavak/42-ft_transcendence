@@ -23,6 +23,7 @@ public class AppDbContext
         : base(options)
     {
     }
+    public DbSet<Project> Projects => Set<Project>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
@@ -33,12 +34,69 @@ public class AppDbContext
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<Project>(project =>
+        {
+            project.Property(item => item.Name).HasMaxLength(100);
+            project.Property(item => item.Description).HasMaxLength(2000);
+
+            // Npgsql'de uint + IsRowVersion = Postgres'in xmin sistem kolonu (concurrency token).
+            project.Property(item => item.Version)
+                .IsRowVersion();
+
+            // "Org'un projeleri" sorgusu ve org silinirken cascade için.
+            project.HasIndex(item => item.OrganizationId);
+
+            // Org silinince projeleri de silinir (projeler silinince task'ları da: aşağıda).
+            project.HasOne(item => item.Organization)
+                .WithMany(item => item.Projects)
+                .HasForeignKey(item => item.OrganizationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Oluşturan kullanıcı silinirse proje kalır, sadece CreatedByUserId boşalır.
+            project.HasOne(item => item.CreatedBy)
+                .WithMany()
+                .HasForeignKey(item => item.CreatedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
         builder.Entity<TaskItem>(task =>
         {
+            task.Property(item => item.Title).HasMaxLength(200);
+            task.Property(item => item.Description).HasMaxLength(5000);
+
+            // Enum DB'de "IN_PROGRESS" / "HIGH" metni olarak saklanır.
+            task.Property(item => item.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+            task.Property(item => item.Priority)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
             task.Property(item => item.Version)
                 .IsRowVersion();
 
             task.HasIndex(item => item.CreatedAt);
+            task.HasIndex(item => item.ProjectId);
+            task.HasIndex(item => item.AssignedUserId);
+            task.HasIndex(item => item.Status);
+            task.HasIndex(item => item.Deadline);
+
+            // Proje silinince task'ları da silinir.
+            task.HasOne(item => item.Project)
+                .WithMany(item => item.Tasks)
+                .HasForeignKey(item => item.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Atanan / oluşturan kullanıcı silinirse task kalır, alan boşalır ("Deleted user").
+            task.HasOne(item => item.AssignedUser)
+                .WithMany()
+                .HasForeignKey(item => item.AssignedUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            task.HasOne(item => item.CreatedBy)
+                .WithMany()
+                .HasForeignKey(item => item.CreatedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<ApplicationUser>(user =>

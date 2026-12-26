@@ -15,4 +15,5 @@ public class Organization
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public List<OrganizationMember> Members { get; set; } = new();
+    public List<Project> Projects { get; set; } = new();
 }
