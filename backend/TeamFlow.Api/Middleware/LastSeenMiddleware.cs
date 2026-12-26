@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
+using TeamFlow.Api.Extensions;
 
 namespace TeamFlow.Api.Middleware;
 
@@ -22,7 +22,7 @@ public class LastSeenMiddleware
     public async Task InvokeAsync(HttpContext context, AppDbContext db)
     {
         if (context.User.Identity?.IsAuthenticated == true
-            && Guid.TryParse(context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId))
+            && context.User.GetUserId() is Guid userId)
         {
             var now = DateTime.UtcNow;
             var threshold = now - OnlineStatus.UpdateInterval;

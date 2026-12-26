@@ -7,10 +7,6 @@
 .env
 
 
-# Claude
-/CLAUDE.md
-/.claude/
-
 # User-specific files
 *.rsuser
 *.suo
@@ -526,4 +522,3 @@ docker-compose.override.yml
 # Personal notes (local)
 /docs/backend
 /notes/
-/claude_exports/

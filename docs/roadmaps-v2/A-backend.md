@@ -40,20 +40,20 @@
 
 ## Faz 2 – Organization (Hafta 3–4)
 
-- [ ] `Organization`, `OrganizationMember`, unique `(userId, organizationId)`, index `OrganizationMembers(userId)`
-- [ ] Org oluşturma + oluşturanı ADMIN ekleme **tek transaction**
-- [ ] `GET/POST /api/organizations`, `GET/PUT/DELETE /api/organizations/{id}` (cascade)
-- [ ] `GET/POST /api/organizations/{id}/members`, `PUT/DELETE /api/organizations/{id}/members/{userId}`
-- [ ] Son ADMIN çıkarılamaz / rolü düşürülemez
-- [ ] Listeler sadece kullanıcının üye olduğu org'lar
+- [x] `Organization`, `OrganizationMember`, unique `(userId, organizationId)`, index `OrganizationMembers(userId)`
+- [x] Org oluşturma + oluşturanı ADMIN ekleme **tek transaction**
+- [x] `GET/POST /api/organizations`, `GET/PUT/DELETE /api/organizations/{id}` (cascade)
+- [x] `GET/POST /api/organizations/{id}/members`, `PUT/DELETE /api/organizations/{id}/members/{userId}`
+- [x] Son ADMIN çıkarılamaz / rolü düşürülemez
+- [x] Listeler sadece kullanıcının üye olduğu org'lar
 
 ## Faz 3 – Permissions (Hafta 4–5)
 
-- [ ] Global rol `SITE_ADMIN` / `USER`, JWT claim, `[Authorize(Roles = "SITE_ADMIN")]`
-- [ ] Seed: ilk SITE_ADMIN (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`)
-- [ ] `IAuthorizationHandler` + policy'ler `OrgMember`, `OrgManager`, `OrgAdmin` (rol `OrganizationMembers`'tan)
-- [ ] `GET /api/admin/users`, `GET/PUT/DELETE /api/admin/users/{id}`, `PUT /api/admin/users/{id}/role`
-- [ ] `/api/auth/me`'ye `siteRole`, org detayına "benim rolüm"
+- [x] Global rol `SITE_ADMIN` / `USER`, JWT claim, `[Authorize(Roles = "SITE_ADMIN")]`
+- [x] Seed: ilk SITE_ADMIN (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`)
+- [x] `IAuthorizationHandler` + policy'ler `OrgMember`, `OrgManager`, `OrgAdmin` (rol `OrganizationMembers`'tan)
+- [x] `GET /api/admin/users`, `GET/PUT/DELETE /api/admin/users/{id}`, `PUT /api/admin/users/{id}/role`
+- [x] `/api/auth/me`'ye `siteRole`, org detayına "benim rolüm"
 
 **Bitti tanımı:** Plan Bölüm 6.2'deki yetki matrisi backend'de zorlanıyor (D'nin testleri geçiyor).
 

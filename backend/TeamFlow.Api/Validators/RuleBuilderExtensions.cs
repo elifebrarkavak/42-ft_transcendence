@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using FluentValidation;
+using TeamFlow.Api.Domain;
 
 namespace TeamFlow.Api.Validators;
 
@@ -26,6 +27,14 @@ public static class RuleBuilderExtensions
         rule.Must(email => email!.Trim().Length <= EmailMaxLength).WithErrorCode("MAX_LENGTH_256");
         return rule;
     }
+
+    // "ADMIN" / "MANAGER" / "MEMBER" (büyük harf, tam eşleşme). Sayı ("0") ya da küçük harf kabul edilmez.
+    public static IRuleBuilderOptions<T, string?> ValidOrganizationRole<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.Must(role => Enum.GetNames<OrganizationRole>().Contains(role)).WithErrorCode("INVALID_ROLE");
+
+    // "USER" / "SITE_ADMIN" (büyük harf, tam eşleşme).
+    public static IRuleBuilderOptions<T, string?> ValidSiteRole<T>(this IRuleBuilder<T, string?> rule) =>
+        rule.Must(role => Enum.GetNames<SiteRole>().Contains(role)).WithErrorCode("INVALID_ROLE");
 
     // Tüm parola kuralları birlikte döner: kullanıcı eksiklerin hepsini tek seferde görür.
     public static IRuleBuilder<T, string?> ValidPassword<T>(this IRuleBuilder<T, string?> rule)

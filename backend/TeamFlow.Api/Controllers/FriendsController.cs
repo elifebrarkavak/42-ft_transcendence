@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 using TeamFlow.Api.Data;
 using TeamFlow.Api.Domain;
 using TeamFlow.Api.Dtos;
@@ -11,7 +10,7 @@ namespace TeamFlow.Api.Controllers;
 [ApiController]
 [Authorize] // login zorunlu; yoksa 401 UNAUTHENTICATED
 [Route("api/friends")]
-public class FriendsController : ControllerBase
+public class FriendsController : ApiControllerBase
 {
     private readonly AppDbContext _db;
 
@@ -24,9 +23,9 @@ public class FriendsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetFriends()
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         // Ben requester ya da addressee olabilirim; karşı taraf diğer uç.
         var friends = await _db.Friendships
@@ -48,9 +47,9 @@ public class FriendsController : ControllerBase
     [HttpGet("requests")]
     public async Task<IActionResult> GetRequests()
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var pending = await _db.Friendships
             .AsNoTracking()
@@ -75,9 +74,9 @@ public class FriendsController : ControllerBase
     [HttpPost("requests")]
     public async Task<IActionResult> SendRequest([FromBody] SendFriendRequestRequest request)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         if (request.UserId is null || request.UserId == Guid.Empty)
             return ValidationError("userId", "REQUIRED");
@@ -88,7 +87,7 @@ public class FriendsController : ControllerBase
 
         var other = await _db.Users.FirstOrDefaultAsync(u => u.Id == otherId);
         if (other is null)
-            return NotFound(new { status = 404, code = "USER_NOT_FOUND" });
+            return ApiError(StatusCodes.Status404NotFound, "USER_NOT_FOUND");
 
         // İki yönde de bak: unique index sadece aynı yönü engeller.
         var existing = await FindBetweenAsync(me.Value, otherId);
@@ -96,10 +95,10 @@ public class FriendsController : ControllerBase
         if (existing is not null)
         {
             if (existing.Status == FriendshipStatus.ACCEPTED)
-                return Conflict(new { status = 409, code = "ALREADY_FRIENDS" });
+                return ApiError(StatusCodes.Status409Conflict, "ALREADY_FRIENDS");
 
             if (existing.RequesterId == me)
-                return Conflict(new { status = 409, code = "FRIEND_REQUEST_EXISTS" });
+                return ApiError(StatusCodes.Status409Conflict, "FRIEND_REQUEST_EXISTS");
 
             // Karşı taraf bana zaten istek atmış: ikimiz de istiyoruz, kabul et.
             // Ters yönde ikinci satır hiç oluşmaz.
@@ -118,7 +117,7 @@ public class FriendsController : ControllerBase
         catch (DbUpdateException)
         {
             // Aynı istek aynı anda iki kez geldi: unique index ikincisini durdurdu.
-            return Conflict(new { status = 409, code = "FRIEND_REQUEST_EXISTS" });
+            return ApiError(StatusCodes.Status409Conflict, "FRIEND_REQUEST_EXISTS");
         }
 
         return StatusCode(StatusCodes.Status201Created, FriendRequestResponse.From(friendship, other));
@@ -128,9 +127,9 @@ public class FriendsController : ControllerBase
     [HttpPost("requests/{id:guid}/accept")]
     public async Task<IActionResult> AcceptRequest(Guid id)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var friendship = await _db.Friendships
             .Include(f => f.Requester)
@@ -141,7 +140,7 @@ public class FriendsController : ControllerBase
         if (friendship is null
             || friendship.AddresseeId != me
             || friendship.Status != FriendshipStatus.PENDING)
-            return NotFound(new { status = 404, code = "FRIEND_REQUEST_NOT_FOUND" });
+            return ApiError(StatusCodes.Status404NotFound, "FRIEND_REQUEST_NOT_FOUND");
 
         friendship.Status = FriendshipStatus.ACCEPTED;
         await _db.SaveChangesAsync();
@@ -154,13 +153,13 @@ public class FriendsController : ControllerBase
     [HttpDelete("{userId:guid}")]
     public async Task<IActionResult> Remove(Guid userId)
     {
-        var me = CurrentUserId();
+        var me = CurrentUserId;
         if (me is null)
-            return Unauthorized(new { status = 401, code = "UNAUTHENTICATED" });
+            return Unauthenticated();
 
         var friendship = await FindBetweenAsync(me.Value, userId);
         if (friendship is null)
-            return NotFound(new { status = 404, code = "FRIENDSHIP_NOT_FOUND" });
+            return ApiError(StatusCodes.Status404NotFound, "FRIENDSHIP_NOT_FOUND");
 
         _db.Friendships.Remove(friendship);
         await _db.SaveChangesAsync();
@@ -173,15 +172,4 @@ public class FriendsController : ControllerBase
         _db.Friendships.FirstOrDefaultAsync(f =>
             (f.RequesterId == a && f.AddresseeId == b)
             || (f.RequesterId == b && f.AddresseeId == a));
-
-    private BadRequestObjectResult ValidationError(string field, string code) =>
-        BadRequest(new
-        {
-            status = 400,
-            code = "VALIDATION_ERROR",
-            errors = new Dictionary<string, string[]> { [field] = new[] { code } }
-        });
-
-    private Guid? CurrentUserId() =>
-        Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id) ? id : null;
 }
