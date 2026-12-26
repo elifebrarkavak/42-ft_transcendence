@@ -32,9 +32,12 @@ public abstract class ApiControllerBase : ControllerBase
         ApiError(StatusCodes.Status403Forbidden, "FORBIDDEN");
 
     // Org policy kontrolü (Authorization/OrganizationRoleHandler). Geçerse null; geçmezse dönülecek hata:
-    // üye değil → 404 ORGANIZATION_NOT_FOUND (org'un varlığı sızmaz), üye ama rol yetmiyor → 403 FORBIDDEN.
+    // üye değil → 404 notFoundCode (org'un varlığı sızmaz), üye ama rol yetmiyor → 403 FORBIDDEN.
+    // Proje / task endpoint'leri notFoundCode olarak PROJECT_NOT_FOUND / TASK_NOT_FOUND verir:
+    // başka org'un kaynağı ile hiç var olmayan kaynak aynı cevabı alır.
     protected async Task<ObjectResult?> AuthorizeOrganizationAsync(
-        IAuthorizationService authorization, Guid organizationId, string policy)
+        IAuthorizationService authorization, Guid organizationId, string policy,
+        string notFoundCode = "ORGANIZATION_NOT_FOUND")
     {
         var result = await authorization.AuthorizeAsync(User, organizationId, policy);
         if (result.Succeeded)
@@ -44,7 +47,7 @@ public abstract class ApiControllerBase : ControllerBase
             .Any(reason => reason.Message == OrganizationRoleHandler.NotMember) == true;
 
         return notMember
-            ? ApiError(StatusCodes.Status404NotFound, "ORGANIZATION_NOT_FOUND")
+            ? ApiError(StatusCodes.Status404NotFound, notFoundCode)
             : Forbidden();
     }
 }
