@@ -1,6 +1,7 @@
 // TEMPORARY: replaced by C's Navbar. Only provides the layout slot and a menu toggle.
 import { Link } from 'react-router'
 import { paths } from '@/app/paths'
+import LogoutButton from '@/features/auth/LogoutButton'
 
 type NavbarProps = {
   sidebarOpen: boolean
@@ -23,6 +24,7 @@ function Navbar({ sidebarOpen, onToggleSidebar }: NavbarProps) {
       <Link to={paths.home} className="text-lg font-semibold">
         TeamFlow
       </Link>
+      <LogoutButton />
     </header>
   )
 }
