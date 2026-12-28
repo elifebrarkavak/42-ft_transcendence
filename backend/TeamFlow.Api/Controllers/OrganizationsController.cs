@@ -131,7 +131,7 @@ public class OrganizationsController : ApiControllerBase
         return Ok(OrganizationResponse.From(organization, OrganizationRole.ADMIN));
     }
 
-    // Sadece ADMIN: org'u sil. Üyelikler cascade ile silinir (Faz 4'te projeler ve task'lar da).
+    // Sadece ADMIN: org'u sil. Üyelikler, projeler ve projelerin task'ları Postgres FK cascade ile silinir.
     // "Emin misin?" onayı frontend'de.
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)

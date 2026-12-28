@@ -151,6 +151,18 @@ public class OrganizationMembersController : ApiControllerBase
         if (member.Role == OrganizationRole.ADMIN && await IsOnlyAdminAsync(organizationId))
             return LastAdmin();
 
+        // Org'dan çıkan kişiye bu org'da atanmış task kalmasın (assignee aynı org'un üyesi olmalı).
+        // Aynı SaveChangesAsync: üyelik silme ve atama kaldırma tek transaction.
+        var assignedTasks = await _db.Tasks
+            .Where(t => t.Project.OrganizationId == organizationId && t.AssignedUserId == userId)
+            .ToListAsync();
+        var now = DateTime.UtcNow;
+        foreach (var task in assignedTasks)
+        {
+            task.AssignedUserId = null;
+            task.UpdatedAt = now;
+        }
+
         _db.OrganizationMembers.Remove(member);
         await _db.SaveChangesAsync();
 
