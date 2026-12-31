@@ -1,0 +1,14 @@
+{
+  "dataExported": {
+    "subject": "TeamFlow verileriniz dışa aktarıldı",
+    "body": "Merhaba {{name}},\n\n{{date}} tarihinde hesabınızdan verilerinizin bir kopyası indirildi.\n\nBunu siz yapmadıysanız parolanızı değiştirin.\n\nTeamFlow"
+  },
+  "deletionConfirm": {
+    "subject": "Hesap silme işlemini onaylayın",
+    "body": "Merhaba {{name}},\n\nTeamFlow hesabınızın silinmesini istediniz. Onaylamak için {{expiresMinutes}} dakika içinde bu bağlantıyı açın:\n\n{{link}}\n\nSilme işlemi geri alınamaz. Bu isteği siz yapmadıysanız bu e-postayı yok sayın.\n\nTeamFlow"
+  },
+  "accountDeleted": {
+    "subject": "Hesabınız silindi",
+    "body": "Merhaba {{name}},\n\nTeamFlow hesabınız ve kişisel verileriniz silindi.\n\nTeamFlow"
+  }
+}

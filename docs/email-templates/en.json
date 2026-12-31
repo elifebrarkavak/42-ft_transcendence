@@ -1,0 +1,14 @@
+{
+  "dataExported": {
+    "subject": "Your TeamFlow data was exported",
+    "body": "Hello {{name}},\n\nA copy of your data was downloaded from your account on {{date}}.\n\nIf this was not you, change your password.\n\nTeamFlow"
+  },
+  "deletionConfirm": {
+    "subject": "Confirm your account deletion",
+    "body": "Hello {{name}},\n\nYou asked to delete your TeamFlow account. To confirm, open this link within {{expiresMinutes}} minutes:\n\n{{link}}\n\nDeletion cannot be undone. If you did not ask for this, ignore this email.\n\nTeamFlow"
+  },
+  "accountDeleted": {
+    "subject": "Your account has been deleted",
+    "body": "Hello {{name}},\n\nYour TeamFlow account and personal data have been deleted.\n\nTeamFlow"
+  }
+}

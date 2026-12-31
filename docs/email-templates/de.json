@@ -1,0 +1,14 @@
+{
+  "dataExported": {
+    "subject": "Ihre TeamFlow-Daten wurden exportiert",
+    "body": "Hallo {{name}},\n\nam {{date}} wurde eine Kopie Ihrer Daten aus Ihrem Konto heruntergeladen.\n\nFalls Sie das nicht waren, ändern Sie Ihr Passwort.\n\nTeamFlow"
+  },
+  "deletionConfirm": {
+    "subject": "Bestätigen Sie die Löschung Ihres Kontos",
+    "body": "Hallo {{name}},\n\nSie möchten Ihr TeamFlow-Konto löschen. Öffnen Sie zur Bestätigung innerhalb von {{expiresMinutes}} Minuten diesen Link:\n\n{{link}}\n\nDie Löschung kann nicht rückgängig gemacht werden. Falls Sie das nicht angefordert haben, ignorieren Sie diese E-Mail.\n\nTeamFlow"
+  },
+  "accountDeleted": {
+    "subject": "Ihr Konto wurde gelöscht",
+    "body": "Hallo {{name}},\n\nIhr TeamFlow-Konto und Ihre persönlichen Daten wurden gelöscht.\n\nTeamFlow"
+  }
+}
