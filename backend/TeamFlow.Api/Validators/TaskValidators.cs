@@ -66,11 +66,32 @@ public class UpdateTaskStatusRequestValidator : AbstractValidator<UpdateTaskStat
     }
 }
 
-// PageQuery kuralları (ValidationFilter validator'ı tam tipe göre arar: alt sınıf için ayrı kayıt gerekir).
+// Arama / filtre / sıralama parametreleri. page / pageSize kuralları PageQuery ile aynı (MIN_1, RANGE_1_100).
 public class TaskListQueryValidator : AbstractValidator<TaskListQuery>
 {
+    public const int SearchMaxLength = 100;
+
     public TaskListQueryValidator()
     {
         Include(new PageQueryValidator());
+
+        When(x => !string.IsNullOrWhiteSpace(x.Search),
+            () => RuleFor(x => x.Search).MaxLength(SearchMaxLength));
+
+        When(x => x.Status is not null,
+            () => RuleFor(x => x.Status).ValidEnum<TaskListQuery, TaskItemStatus>("INVALID_STATUS"));
+
+        When(x => x.Priority is not null,
+            () => RuleFor(x => x.Priority).ValidEnum<TaskListQuery, TaskPriority>("INVALID_PRIORITY"));
+
+        When(x => !string.IsNullOrEmpty(x.SortBy),
+            () => RuleFor(x => x.SortBy)
+                .Must(sortBy => TaskListQuery.SortFields.Contains(sortBy))
+                .WithErrorCode("INVALID_SORT_BY"));
+
+        When(x => !string.IsNullOrEmpty(x.SortDir),
+            () => RuleFor(x => x.SortDir)
+                .Must(sortDir => TaskListQuery.SortDirections.Contains(sortDir))
+                .WithErrorCode("INVALID_SORT_DIR"));
     }
 }
