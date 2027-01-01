@@ -44,8 +44,8 @@ public class AdminUsersController : ApiControllerBase
         if (!string.IsNullOrEmpty(search))
         {
             var pattern = LikePattern.Contains(search);
-            users = users.Where(u => EF.Functions.ILike(u.Name, pattern)
-                                  || EF.Functions.ILike(u.Email!, pattern));
+            users = users.Where(u => EF.Functions.ILike(u.Name, pattern, LikePattern.Escape)
+                                  || EF.Functions.ILike(u.Email!, pattern, LikePattern.Escape));
         }
 
         var totalCount = await users.CountAsync();

@@ -75,8 +75,8 @@ public class UsersController : ApiControllerBase
         var items = await _db.Users
             .AsNoTracking()
             .Where(u => u.Id != myId)
-            .Where(u => EF.Functions.ILike(u.Name, pattern)
-                     || EF.Functions.ILike(u.Email!, pattern))
+            .Where(u => EF.Functions.ILike(u.Name, pattern, LikePattern.Escape)
+                     || EF.Functions.ILike(u.Email!, pattern, LikePattern.Escape))
             .OrderBy(u => u.Name)
             .Take(SearchLimit)
             .Select(u => new UserSearchItem(u.Id, u.Name, u.AvatarUrl))
