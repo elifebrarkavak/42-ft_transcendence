@@ -31,3 +31,5 @@
 - Page title: `text-2xl font-semibold`.
 - Section title: `text-lg font-semibold`.
 - Body: `text-base`. Labels and helper text: `text-sm`.
+
+`EmptyState` (`title`, `description`, `action`) is shown instead of an empty list.
